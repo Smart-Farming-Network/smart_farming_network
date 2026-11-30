@@ -1,6 +1,8 @@
 import Script from "next/script";
 import Preloader from '@/components/Preloader';
 import ChatBot from '@/components/ChatBot';
+import AnalyticsTracker from '@/components/AnalyticsTracker';
+import { hasAnalyticsStore } from '@/libs/analyticsStore';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -36,6 +38,7 @@ export default function RootLayout({ children }) {
         <link rel="stylesheet" href="/assets/css/site.css" />
       </head>
       <body>
+        {hasAnalyticsStore() && <AnalyticsTracker />}
 
         <Preloader duration={3000} fadeDuration={500} />
 

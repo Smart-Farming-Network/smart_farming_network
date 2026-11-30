@@ -36,6 +36,12 @@ export default function TrainingRegistrationList() {
                 backText="Back to Dashboard"
             />
 
+            <div className="text-end mb-3">
+                <Link href="/admin/analytics#registrations" className="btn btn-outline-success btn-sm">
+                    View registration analytics
+                </Link>
+            </div>
+
             {loading ? (
                 <p className="text-muted">Loading registrations...</p>
             ) : error ? (

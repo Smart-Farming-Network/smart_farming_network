@@ -70,7 +70,10 @@ export default function PrivacyPolicy() {
                 <section>
                     <h2 className="text-xl font-semibold text-green-600 mb-3">6. Cookies & Analytics</h2>
                     <p className="text-gray-700">
-                        We use cookies to track user experience for analytics purposes. You can manage your cookie settings via your device or browser.
+                        We measure page views using a random identifier stored in your browser for up to 90 days.
+                        Analytics records page categories, dates, and aggregate APK link requests. Reports keep
+                        registration form details separate. We respect Global Privacy Control and Do Not Track.
+                        You can clear the identifier through your browser’s site data settings.
                     </p>
                 </section>
             </div>

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 
+import FarmverseApkLink from "@/components/FarmverseApkLink";
+
 export default function FarmVersePage() {
 
     const [showModal, setShowModal] = useState(false);
@@ -139,19 +141,17 @@ export default function FarmVersePage() {
                             </p>
 
                             <div className="alert alert-light alert-dismissible fade show" role="alert">
-                                <strong>🚀 Now Available!</strong> Download FarmVerse on iOS & Android today.
+                                <strong>🚀 Now Available!</strong> Download the FarmVerse Android APK or get the app on Google Play.
                             </div>
 
                             <div className="d-flex flex-wrap gap-3 align-items-start">
                                 <div className="text-center">
-                                    <Link
-                                        href="https://drive.google.com/file/d/11w4iFshz6ipmmK9tqvH7bnxKGTain_YW/view?usp=sharing"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <FarmverseApkLink
+                                        source="farmverse"
                                         className="btn btn-light btn-lg px-5 rounded-pill"
                                     >
-                                        📱 Download App
-                                    </Link>
+                                        📱 Download APK
+                                    </FarmverseApkLink>
 
                                     <div className="mt-2 text-white text-start small opacity-75">
                                         <div className="fw-semibold"></div>
@@ -527,14 +527,12 @@ export default function FarmVersePage() {
 
                                 <div className="d-flex gap-3 flex-wrap mb-4">
 
-                                    <Link
-                                        href="https://drive.google.com/file/d/11w4iFshz6ipmmK9tqvH7bnxKGTain_YW/view?usp=sharing"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <FarmverseApkLink
+                                        source="farmverse"
                                         className="btn btn-outline-dark btn-lg"
                                     >
-                                        <i className="fab fa-apple me-2"></i> Download App
-                                    </Link>
+                                        <i className="fab fa-android me-2"></i> Download APK
+                                    </FarmverseApkLink>
 
                                 </div>
 
@@ -709,14 +707,12 @@ export default function FarmVersePage() {
 
                     <div className="d-flex gap-3 justify-content-center flex-wrap mb-4">
 
-                        <Link
-                            href="https://drive.google.com/file/d/11w4iFshz6ipmmK9tqvH7bnxKGTain_YW/view?usp=sharing"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                        <FarmverseApkLink
+                            source="farmverse"
                             className="btn btn-light btn-lg"
                         >
-                            📱 Download App
-                        </Link>
+                            📱 Download APK
+                        </FarmverseApkLink>
 
                         <Link
                             href="https://play.google.com/store/apps/details?id=com.gsfn.farmverse"

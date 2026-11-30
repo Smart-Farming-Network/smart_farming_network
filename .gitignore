@@ -46,3 +46,6 @@ next-env.d.ts
 
 dev.db
 .env*.local
+
+# Bulk email recipient lists contain contact information.
+/src/scripts/email-data/recipients.csv

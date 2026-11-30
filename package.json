@@ -20,6 +20,7 @@
     "chart.js": "^4.5.0",
     "cloudinary": "^2.8.0",
     "crypto": "^1.0.1",
+    "csv-parse": "^7.0.3",
     "framer-motion": "^12.23.26",
     "next": "^15.5.7",
     "next-auth": "^4.24.13",

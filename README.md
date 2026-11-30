@@ -12,6 +12,7 @@ Goodlife Smart Farming Network connects farmers, investors, and agricultural bus
 - Smart Farmers Movement ticket payments, Investors & Partners Soirée applications, and Farmverse waitlist.
 - Account registration, password recovery, profile verification, and role-based dashboards.
 - Admin management for users, permissions, profile verification, products, projects, services, and training registrations.
+- Admin analytics for homepage traffic, unique browsers, completed registrations, and Farmverse APK requests.
 - Edna, the Gemini-powered agricultural assistant.
 
 The farmer and investor dashboards include sample portfolio, farm, and chart data. The verification wizard stores selected document details. Service receipts are reviewed through the existing WhatsApp workflow.
@@ -26,3 +27,9 @@ The farmer and investor dashboards include sample portfolio, farm, and chart dat
 Use `npm run lint`, `npx prisma validate`, and `npm run build` to check a change. The production build uses Turbopack. Run `npm start` to serve the result.
 
 Paystack test keys enable payment testing. SMTP, Cloudinary, Gemini, and service-payment bank details are configured separately in `.env`. See [the configuration template](.env.example).
+
+## Analytics
+
+Admin → Analytics reports in UTC for the last 7, 30, or 90 days. Registration totals come from existing records and count Smart Farmers Movement passes once payment is confirmed. Registration summaries are cached across reporting windows for one minute.
+
+Set `ANALYTICS_REDIS_REST_URL` and `ANALYTICS_REDIS_REST_TOKEN` for an Upstash Redis instance, or use the existing `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair. Site visits and APK requests write only to Redis. Daily traffic expires after 100 days and unique browsers are estimated with HyperLogLog. The all-time APK counter persists from the day collection begins. Google Drive serves the file, so the site measures download requests it sends to Drive. `FARMVERSE_APK_URL` can override the existing destination.

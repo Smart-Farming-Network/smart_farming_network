@@ -7,6 +7,7 @@ export default async function AdminLayout({ children }) {
 
   const adminMenu = [
     { label: 'Overview', icon: 'fa fa-home', href: '/admin' },
+    { label: 'Analytics', icon: 'fa fa-chart-line', href: '/admin/analytics' },
     { label: 'Users', icon: 'fa fa-users', href: '/admin/users' },
     { label: 'Marketplace', icon: 'fa fa-store', href: '/admin/market-place' },
     { label: 'Projects', icon: 'fa fa-diagram-project', href: '/admin/projects' },

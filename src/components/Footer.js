@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ContactForm from "@/components/ContactForm";
+import FarmverseApkLink from "@/components/FarmverseApkLink";
 
 
 
@@ -120,11 +121,8 @@ export default function Footer() {
                                     </li> */}
 
                                     <li className="container p-4 px-2">
-                                        <Link
-                                            href="https://drive.google.com/file/d/11w4iFshz6ipmmK9tqvH7bnxKGTain_YW/view?usp=sharing"
-                                            download
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                        <FarmverseApkLink
+                                            source="footer"
                                             className="d-flex justify-content-center align-items-center btn-dark border rounded p-2"
                                         >
                                             <Image
@@ -134,8 +132,8 @@ export default function Footer() {
                                                 height={80}
                                                 className=""
                                             />
-                                            <h4 className="text-wrap text-center">Download App</h4>
-                                        </Link>
+                                            <h4 className="text-wrap text-center">Download APK</h4>
+                                        </FarmverseApkLink>
                                     </li>
                                 </ul>
                             </div>

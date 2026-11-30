@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import ChartClient from '../farmers/ChartClient';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
@@ -69,7 +69,8 @@ export default function AdminDashboardPage() {
           <div className="card shadow-sm h-100">
             <div className="card-header fw-semibold">Platform Analytics</div>
             <div className="card-body">
-              <ChartClient />
+              <p className="text-muted">See site traffic and registrations, including the Smart Agriculture Training programme.</p>
+              <Link className="btn btn-outline-success btn-sm" href="/admin/analytics">View Analytics</Link>
             </div>
           </div>
         </div>

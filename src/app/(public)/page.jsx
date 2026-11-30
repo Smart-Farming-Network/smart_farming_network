@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
+import FarmverseApkLink from "@/components/FarmverseApkLink";
 
 const galleryEvents = [
   {
@@ -445,9 +446,12 @@ export default function Home() {
                 We&apos;re just getting started. Every farmer who joins FarmVerse adds to a growing, verified network across Nigeria — and we&apos;ll be tracking and sharing our impact publicly as we scale.
               </p>
               
-              <Link href="/farmverse" className="btn btn-theme btn-lg">
+              <Link href="/farmverse" className="btn btn-theme btn-lg me-2 mb-2">
                 Join the Movement →
               </Link>
+              <FarmverseApkLink source="home" className="btn btn-outline-success btn-lg mb-2">
+                Download Farmverse APK
+              </FarmverseApkLink>
             </div>
           </div>
 
