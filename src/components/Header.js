@@ -2,31 +2,14 @@ import HeaderClient from "./HeaderClient";
 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
+import { getMarketTrends } from "@/libs/marketTrends";
 
 export default async function Header() {
   const session = await getServerSession(authOptions);
-
-  let marketTrends = [];
-
-  try {
-    const baseUrl =
-      process.env.NEXTAUTH_URL ||
-      "http://localhost:3000";
-
-    const response = await fetch(
-      `${baseUrl}/api/market-trends`,
-      {
-        cache: "no-store",
-      }
-    );
-
-    if (response.ok) {
-      const result = await response.json();
-      marketTrends = result.data || [];
-    }
-  } catch (error) {
-    console.error("Failed to fetch market trends:", error);
-  }
+  const marketTrends = await getMarketTrends().catch((error) => {
+    console.error("Market trends unavailable:", error.message);
+    return [];
+  });
 
   return (
     <header>

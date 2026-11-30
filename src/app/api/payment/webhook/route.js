@@ -1,41 +1,39 @@
-import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/libs/prisma";
+import { confirmOrder, confirmEventRegistration } from "@/libs/paystack";
 
-export async function POST(req) {
-    const body = await req.text();
-    const signature = req.headers.get("x-paystack-signature");
-
-    const hash = crypto
-        .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)
-        .update(body)
-        .digest("hex");
-
-    if (hash !== signature) {
-        return NextResponse.json(
-            { message: "Invalid signature" },
-            { status: 401 }
-        );
+export async function POST(request) {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) return Response.json({ message: "Payment service unavailable" }, { status: 503 });
+    const signature = request.headers.get("x-paystack-signature") ?? "";
+    if (!/^[a-f0-9]{128}$/i.test(signature)) {
+        return Response.json({ message: "Invalid signature" }, { status: 401 });
     }
 
-    const event = JSON.parse(body);
+    const body = await request.text();
+    const expected = createHmac("sha512", secret).update(body).digest();
+    if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) {
+        return Response.json({ message: "Invalid signature" }, { status: 401 });
+    }
 
-    if (event.event === "charge.success") {
-        const reference = event.data.reference;
-
-        // Update order
-        const order = await prisma.order.updateMany({
-            where: { reference },
-            data: { status: "PAID" },
-        });
-
-        // Clear user cart (if logged in)
-        if (event.data.metadata?.userId) {
-            await prisma.cartItem.deleteMany({
-                where: { cart: { userId: event.data.metadata.userId } },
+    let event;
+    try {
+        event = JSON.parse(body);
+    } catch {
+        return Response.json({ message: "Invalid webhook body" }, { status: 400 });
+    }
+    if (event?.event === "charge.success" && typeof event.data?.reference === "string") {
+        const { reference } = event.data;
+        if (reference.startsWith("SFM2026_")) {
+            const registration = await prisma.sFMRegistration.findUnique({ where: { reference } });
+            if (registration) await confirmEventRegistration(registration, event.data);
+        } else {
+            const order = await prisma.order.findUnique({
+                where: { reference },
+                include: { items: { select: { productId: true, quantity: true } } },
             });
+            if (order) await confirmOrder(order, event.data);
         }
     }
-
-    return NextResponse.json({ received: true });
+    return Response.json({ received: true });
 }

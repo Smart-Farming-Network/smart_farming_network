@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 
 export default function Preloader({ duration = 3000, fadeDuration = 500 }) {
   const pathname = usePathname();
+  return <PagePreloader key={pathname} duration={duration} fadeDuration={fadeDuration} />;
+}
+
+function PagePreloader({ duration, fadeDuration }) {
   const [visible, setVisible] = useState(true);
   const [fade, setFade] = useState(false);
 
   useEffect(() => {
-    // Reset on every path change
-    setVisible(true);
-    setFade(false);
-
     const timer = setTimeout(() => setFade(true), duration);
     const removeTimer = setTimeout(() => setVisible(false), duration + fadeDuration);
 
@@ -20,7 +20,7 @@ export default function Preloader({ duration = 3000, fadeDuration = 500 }) {
       clearTimeout(timer);
       clearTimeout(removeTimer);
     };
-  }, [pathname, duration, fadeDuration]);
+  }, [duration, fadeDuration]);
 
   if (!visible) return null;
 

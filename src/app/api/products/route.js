@@ -1,24 +1,27 @@
+import { readPagination } from "@/libs/pagination";
+import { requireApiPermission } from "@/libs/authGuard";
+import { PERMISSIONS } from "@/auth/permissions/permission-keys";
 import { prisma } from "@/libs/prisma";
-import { generateSlug } from "@/libs/slugify";
-import { uploadImage } from "@/libs/cloudinary";
+import { readCatalogFields, writeWithImage, catalogError } from "@/libs/catalogWrite";
 
 export async function GET(req) {
-    const { searchParams } = new URL(req.url);
-
-    const page = Number(searchParams.get("page") || 1);
-    const limit = Number(searchParams.get("limit") || 10);
-    const skip = (page - 1) * limit;
+    const { page, limit, skip, error, query } = readPagination(req);
+    if (error) return error;
+    const category = query.get("category")?.trim();
+    const where = category ? { category } : {};
 
     const [products, total] = await Promise.all([
         prisma.product.findMany({
+            where,
             orderBy: [
                 { updatedAt: "desc" },
                 { createdAt: "desc" },
+                { id: "desc" },
             ],
             skip,
             take: limit,
         }),
-        prisma.product.count(),
+        prisma.product.count({ where }),
     ]);
 
     return Response.json({
@@ -31,45 +34,19 @@ export async function GET(req) {
     });
 }
 
-export async function POST(req) {
-    const body = await req.json();
+export async function POST(request) {
+    const { response } = await requireApiPermission(PERMISSIONS.PRODUCT_CREATE);
+    if (response) return response;
+    const input = await readCatalogFields(request, "product");
+    if (input.error) return input.error;
+    const { fields, image } = input;
 
-    let image = null;
-    let imageId = null;
-
-    if (body.image) {
-        const uploaded = await uploadImage(body.image);
-
-        image = uploaded.url;
-        imageId = uploaded.publicId;
+    try {
+        const record = await writeWithImage(image, null, (media) => prisma.product.create({
+            data: { ...fields, ...media, priceHistory: { create: { price: fields.price } } },
+        }));
+        return Response.json(record, { status: 201 });
+    } catch (error) {
+        return catalogError(error, "Product");
     }
-
-    const product = await prisma.$transaction(async (tx) => {
-
-        const product = await tx.product.create({
-            data: {
-                name: body.name,
-                slug: generateSlug(body.name),
-                price: Number(body.price),
-                category: body.category,
-                image,
-                imageId,
-            },
-        });
-
-        // Record the initial product price
-        await tx.productPriceHistory.create({
-            data: {
-                productId: product.id,
-                price: Number(product.price),
-                previousPrice: null,
-            },
-        });
-
-        return product;
-    });
-
-    return Response.json(product, {
-        status: 201,
-    });
 }

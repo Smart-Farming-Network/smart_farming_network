@@ -11,6 +11,7 @@ export default function MarketPlacePage() {
   const [activeCategory, setActiveCategory] = useState("");
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -19,28 +20,38 @@ export default function MarketPlacePage() {
   const categories = ["Seeds", "Tools", "Produce", "Fertilizers"];
 
   useEffect(() => {
-    fetchProducts();
-  }, [page]);
-
-  async function fetchProducts() {
-    try {
-      setLoading(true);
-
-      const res = await fetch(`/api/products?page=${page}&limit=${limit}`);
-      const result = await res.json();
-
-      setProducts(result.data);
-      setLastPage(result.meta.lastPage);
-    } catch (error) {
-      console.error("Failed to load products", error);
-    } finally {
-      setLoading(false);
+    const controller = new AbortController();
+    async function fetchProducts() {
+      try {
+        const query = new URLSearchParams({ page, limit, category: activeCategory });
+        const res = await fetch(`/api/products?${query}`, { signal: controller.signal });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Unable to load products.");
+        setProducts(result.data);
+        setLastPage(Math.max(1, result.meta.lastPage));
+      } catch (error) {
+        if (!controller.signal.aborted) setError(error.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
+    fetchProducts();
+    return () => controller.abort();
+  }, [activeCategory, page]);
+
+  function selectCategory(category) {
+    setError("");
+    setLoading(true);
+    setPage(1);
+    setActiveCategory(activeCategory === category ? "" : category);
   }
 
-  const filteredProducts = activeCategory
-    ? products.filter(p => p.category === activeCategory)
-    : products;
+  function goToPage(nextPage) {
+    if (nextPage === page) return;
+    setError("");
+    setLoading(true);
+    setPage(nextPage);
+  }
 
   return (
     <div className="container py-5">
@@ -67,9 +78,7 @@ export default function MarketPlacePage() {
           <li className="nav-item" key={cat}>
             <button
               className={`nav-link ${activeCategory === cat ? "active" : ""}`}
-              onClick={() =>
-                setActiveCategory(activeCategory === cat ? "" : cat)
-              }
+              onClick={() => selectCategory(cat)}
             >
               {cat}
             </button>
@@ -104,10 +113,13 @@ export default function MarketPlacePage() {
         </div>
       )}
 
+      {!loading && error && <p className="text-danger text-center" role="alert">{error}</p>}
+      {!loading && !error && products.length === 0 && <p className="text-muted text-center">No products found.</p>}
+
       {/* GRID VIEW */}
-      {!loading && view === "grid" && (
+      {!loading && !error && view === "grid" && (
         <div className="row g-4">
-          {filteredProducts.map(product => (
+          {products.map(product => (
             <div key={product.id} className="col-6 col-md-4 col-lg-3">
               <div className="card h-100 text-center shadow-sm border-0">
                 <div className="p-3 position-relative" style={{ height: "150px" }}>
@@ -145,9 +157,9 @@ export default function MarketPlacePage() {
       )}
 
       {/* LIST VIEW */}
-      {!loading && view === "list" && (
+      {!loading && !error && view === "list" && (
         <div className="list-group shadow-sm">
-          {filteredProducts.map(product => (
+          {products.map(product => (
             <div
               key={product.id}
               className="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center"
@@ -201,7 +213,7 @@ export default function MarketPlacePage() {
           <button
             className="btn btn-outline-success btn-sm"
             disabled={page === 1}
-            onClick={() => setPage(p => p - 1)}
+            onClick={() => goToPage(page - 1)}
           >
             Prev
           </button>
@@ -213,7 +225,7 @@ export default function MarketPlacePage() {
           <button
             className="btn btn-outline-success btn-sm"
             disabled={page === lastPage}
-            onClick={() => setPage(p => p + 1)}
+            onClick={() => goToPage(page + 1)}
           >
             Next
           </button>

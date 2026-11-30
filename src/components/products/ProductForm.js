@@ -4,36 +4,40 @@ import { useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import PageHeader from "../ui/AdminPageHeader";
-
-const toBase64 = (file) =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-    });
+import { readImage } from "@/libs/readImage";
 
 export default function ProductForm({ initialData, onSubmit }) {
     const [form, setForm] = useState({
         name: initialData?.name || "",
-        price: initialData?.price || "",
+        price: initialData?.price ?? "",
         category: initialData?.category || "",
         image: initialData?.image || null,
     });
 
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+
     const submit = async (e) => {
         e.preventDefault();
+        setError("");
+        setSubmitting(true);
+        try {
 
-        let image = form.image;
-        if (form.image instanceof File) {
-            image = await toBase64(form.image);
+            let image = form.image;
+            if (form.image instanceof File) {
+                image = await readImage(form.image);
+            }
+
+            await onSubmit({
+                ...form,
+                price: Number(form.price),
+                image,
+            });
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setSubmitting(false);
         }
-
-        onSubmit({
-            ...form,
-            price: Number(form.price),
-            image,
-        });
     };
 
     return (
@@ -47,8 +51,10 @@ export default function ProductForm({ initialData, onSubmit }) {
 
             {/* Form */}
             <form onSubmit={submit} className="d-flex flex-column gap-3">
+                {error && <p role="alert" className="alert alert-danger">{error}</p>}
                 <Input
                     label="Name"
+                    required
                     value={form.name}
                     placeholder="Enter Product Name"
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -56,7 +62,10 @@ export default function ProductForm({ initialData, onSubmit }) {
 
                 <Input
                     label="Price"
+                    required
                     type="number"
+                    min="0.01"
+                    step="0.01"
                     value={form.price}
                     placeholder="Enter Product Price (NGN)"
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -64,6 +73,7 @@ export default function ProductForm({ initialData, onSubmit }) {
 
                 <Input
                     label="Category"
+                    required
                     value={form.category}
                     placeholder="Enter Product Category"
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -79,7 +89,7 @@ export default function ProductForm({ initialData, onSubmit }) {
                     />
                 </div>
 
-                <Button>{initialData ? "Update Product" : "Save Product"}</Button>
+                <Button disabled={submitting}>{initialData ? "Update Product" : "Save Product"}</Button>
             </form>
         </div>
     );

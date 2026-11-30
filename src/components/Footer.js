@@ -1,6 +1,7 @@
 'use client';
 import Image from "next/image";
 import Link from "next/link";
+import ContactForm from "@/components/ContactForm";
 
 
 
@@ -19,10 +20,7 @@ export default function Footer() {
                                 <p>
                                     Seamlessly connect with key stakeholders—buyers, suppliers, and investors—to expand your market reach and secure growth opportunities.
                                 </p>
-                                <form action="#">
-                                    <input type="email" placeholder="Your Email" className="form-control" name="email" />
-                                    <button type="submit"> Go</button>
-                                </form>
+                                <ContactForm updates />
                             </div>
                         </div>
 
@@ -77,7 +75,7 @@ export default function Footer() {
                                         </div>
                                         <div className="content">
                                             <strong>Phone:</strong>
-                                            <Link href="tel:+234912 188 1781"> +234(0) 912 188 1781</Link>
+                                            <Link href="tel:+2349121881781"> +234(0) 912 188 1781</Link>
                                         </div>
                                     </li>
                                 </ul>

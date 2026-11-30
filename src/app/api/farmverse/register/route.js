@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { prisma } from "@/libs/prisma";
-import { sendMail } from "@/libs/mail";
+import { sendRegistrationEmail } from "@/libs/mail";
+import { normalizeEmail } from "@/libs/userAccount";
+import { escapeHtml } from "@/libs/emailLayout";
 
 export async function POST(request) {
 
     try {
 
-        const body = await request.json();
-
-        const {
-            fullName,
-            email,
-            referralSource
-        } = body;
+        const body = await request.json().catch(() => null);
+        const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : "";
+        const email = normalizeEmail(body?.email);
+        const referralSource = typeof body?.referralSource === "string" ? body.referralSource.trim() : "";
 
         // =========================
         // VALIDATION
@@ -44,7 +42,7 @@ export async function POST(request) {
         const existingApplication =
             await prisma.farmverseRegistration.findFirst({
                 where: {
-                    email
+                    email: { equals: email, mode: "insensitive" }
                 }
             });
 
@@ -80,7 +78,7 @@ export async function POST(request) {
         // USER EMAIL
         // =========================
 
-        await sendMail({
+        await sendRegistrationEmail({
             to: email,
             subject:
                 "Welcome to the Farmverse (GSFN) VIP Waitlist",
@@ -92,11 +90,11 @@ export async function POST(request) {
                     </h2>
 
                     <p>
-                        Dear ${fullName},
+                        Dear ${escapeHtml(fullName)},
                     </p>
 
                     <p>
-                        Thank you for joining the waitlist for Farmverse. We're exicted to have you join us on this journey towards a smarter and more sustainable future in agriculture.
+                        Thank you for joining the waitlist for Farmverse. We're excited to have you join us on this journey towards a smarter and more sustainable future in agriculture.
                     </p>
 
                     <p>
@@ -117,7 +115,7 @@ export async function POST(request) {
         // ADMIN NOTIFICATION
         // =========================
 
-        await sendMail({
+        await sendRegistrationEmail({
             to: process.env.ZOHO_SMTP_USER,
             subject:
                 `New Farmverse Application - ${fullName}`,
@@ -130,17 +128,17 @@ export async function POST(request) {
 
                     <tr>
                         <td><strong>Name</strong></td>
-                        <td>${fullName}</td>
+                        <td>${escapeHtml(fullName)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Email</strong></td>
-                        <td>${email}</td>
+                        <td>${escapeHtml(email)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Referral Source</strong></td>
-                        <td>${referralSource || "-"}</td>
+                        <td>${escapeHtml(referralSource || "-")}</td>
                     </tr>
 
                 </table>

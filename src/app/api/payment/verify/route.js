@@ -1,53 +1,26 @@
-import { NextResponse } from "next/server";
 import { prisma } from "@/libs/prisma";
-import { cookies } from "next/headers";
+import { clearGuestOrderItems } from "@/app/api/cart/service";
+import { confirmOrder, paystackRequest, paymentError } from "@/libs/paystack";
 
-export async function GET(req) {
-    const { searchParams } = new URL(req.url);
-    const reference = searchParams.get("reference");
-
-    if (!reference) {
-        return NextResponse.json({ success: false }, { status: 400 });
-    }
-
-    const res = await fetch(
-        `https://api.paystack.co/transaction/verify/${reference}`,
-        {
-            headers: {
-                Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-            },
-        }
-    );
-
-    const data = await res.json();
-
-    if (!data.status || data.data.status !== "success") {
-        await prisma.order.updateMany({
+export async function GET(request) {
+    const reference = new URL(request.url).searchParams.get("reference");
+    if (!reference) return paymentError("Payment reference is required.", 400);
+    try {
+        const order = await prisma.order.findUnique({
             where: { reference },
-            data: { status: "FAILED" },
+            include: { items: { select: { productId: true, quantity: true } } },
         });
-
-        return NextResponse.json({ success: false });
+        if (!order) return paymentError("Order not found.", 404);
+        if (order.status !== "PAID") {
+            const transaction = await paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`);
+            if (!(await confirmOrder(order, transaction))) {
+                return paymentError("Payment has not been confirmed.", 400);
+            }
+        }
+        if (!order.userId) await clearGuestOrderItems(reference, order.items);
+        return Response.json({ success: true });
+    } catch (error) {
+        console.error("Payment verification failed:", error);
+        return paymentError("Unable to verify payment. Please try again.", 502);
     }
-
-    const order = await prisma.order.findFirst({
-        where: { reference },
-    });
-
-    await prisma.order.update({
-        where: { id: order.id },
-        data: { status: "PAID" },
-    });
-
-    // 🔥 CLEAR CART
-    if (order.userId) {
-        await prisma.cartItem.deleteMany({
-            where: { cart: { userId: order.userId } },
-        });
-    } else {
-        const cookieStore = cookies();
-        cookieStore.delete("guest_cart");
-    }
-
-    return NextResponse.json({ success: true });
 }

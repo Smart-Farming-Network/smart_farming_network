@@ -1,189 +1,35 @@
-// app/api/payment/sfm2026/initialize/route.js
-
-import { NextResponse } from "next/server";
-import crypto from "crypto";
-
-import { prisma } from "@/libs/prisma";
-
+import { randomUUID } from "node:crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
+import { prisma } from "@/libs/prisma";
+import { normalizeEmail } from "@/libs/userAccount";
+import { paymentError } from "@/libs/paystack";
 
-export async function POST(req) {
+const tiers = new Map([
+    ["Starter", { tier: "STARTER", amount: 15000 }],
+    ["Professional", { tier: "PROFESSIONAL", amount: 30000 }],
+    ["Advanced", { tier: "ADVANCED", amount: 100000 }],
+]);
 
+export async function POST(request) {
+    const session = await getServerSession(authOptions);
+    const body = await request.json().catch(() => null);
+    const email = normalizeEmail(session?.user?.email || body?.email);
+    const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : "";
+    const role = typeof body?.role === "string" ? body.role.trim() : "";
+    const ticket = tiers.get(body?.tier);
+    if (!fullName || !email || !role) return paymentError("Enter your name, email, and category.", 400);
+    if (!ticket) return paymentError("Invalid ticket tier selected.", 400);
+
+    const reference = `SFM2026_${randomUUID()}`;
     try {
-
-        // =========================
-        // SESSION
-        // =========================
-
-        const session =
-            await getServerSession(authOptions);
-
-        // =========================
-        // BODY
-        // =========================
-
-        const body =
-            await req.json().catch(() => ({}));
-
-        const {
-            fullName,
-            email,
-            role,
-            tier
-        } = body;
-
-        // =========================
-        // RESOLVE EMAIL
-        // =========================
-
-        const finalEmail =
-            session?.user?.email || email;
-
-        // =========================
-        // VALIDATIONS
-        // =========================
-
-        // if (!fullName) {
-
-        //     return NextResponse.json(
-        //         {
-        //             success: false,
-        //             message: "Full name is required"
-        //         },
-        //         { status: 400 }
-        //     );
-        // }
-
-        if (!finalEmail) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Email is required"
-                },
-                { status: 400 }
-            );
-        }
-
-        if (!role) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Category is required"
-                },
-                { status: 400 }
-            );
-        }
-
-        // =========================
-        // TIER CONFIG
-        // =========================
-
-        const tiers = {
-
-            Starter: {
-                amount: 15000,
-                enum: "STARTER"
-            },
-
-            Professional: {
-                amount: 30000,
-                enum: "PROFESSIONAL"
-            },
-
-            Advanced: {
-                amount: 100000,
-                enum: "ADVANCED"
-            }
-        };
-
-        const selectedTier = tiers[tier];
-
-        if (!selectedTier) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Invalid ticket tier selected"
-                },
-                { status: 400 }
-            );
-        }
-
-        // =========================
-        // GENERATE REFERENCE
-        // =========================
-
-        const reference =
-            `SFM2026_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
-
-        // =========================
-        // CREATE REGISTRATION
-        // =========================
-
-        const registration =
-            await prisma.sFMRegistration.create({
-
-                data: {
-
-                    fullName,
-
-                    email: finalEmail,
-
-                    role,
-
-                    tier: selectedTier.enum,
-
-                    amount: selectedTier.amount,
-
-                    reference,
-
-                    paymentStatus: "PENDING",
-
-                    userId:
-                        session?.user?.id || null
-                }
-            });
-
-        // =========================
-        // RESPONSE
-        // =========================
-
-        return NextResponse.json({
-
-            success: true,
-
-            message:
-                "Payment initialized successfully",
-
-            data: {
-
-                id: registration.id,
-
-                reference,
-
-                email: finalEmail,
-
-                amount: selectedTier.amount
-            }
+        const registration = await prisma.sFMRegistration.create({
+            data: { fullName, email, role, reference, userId: session?.user?.id ?? null, ...ticket },
+            select: { id: true, reference: true, email: true, amount: true },
         });
-
+        return Response.json({ success: true, message: "Payment initialized successfully", data: registration });
     } catch (error) {
-
-        console.error(
-            "SFM PAYMENT INIT ERROR:",
-            error
-        );
-
-        return NextResponse.json(
-            {
-                success: false,
-                message:
-                    "Failed to initialize payment"
-            },
-            { status: 500 }
-        );
+        console.error("Event payment initialization failed:", error);
+        return paymentError("Failed to initialize payment.", 500);
     }
 }

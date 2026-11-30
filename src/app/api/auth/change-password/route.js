@@ -10,13 +10,17 @@ export async function POST(req) {
         return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { currentPassword, newPassword } = await req.json();
+    const { currentPassword, newPassword } = await req.json().catch(() => null) ?? {};
+    if (typeof currentPassword !== "string" || !currentPassword || typeof newPassword !== "string" || !newPassword || Buffer.byteLength(newPassword) > 72) {
+        return Response.json({ error: "Enter a current password and a new password up to 72 bytes." }, { status: 400 });
+    }
 
     const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
+        where: { id: session.user.id },
+        select: { id: true, password: true },
     });
 
-    const valid = await bcrypt.compare(currentPassword, user.password);
+    const valid = user && await bcrypt.compare(currentPassword, user.password);
     if (!valid) {
         return Response.json(
             { error: "Current password is incorrect" },
@@ -26,10 +30,11 @@ export async function POST(req) {
 
     const hashed = await bcrypt.hash(newPassword, 12);
 
-    await prisma.user.update({
-        where: { id: user.id },
+    const changed = await prisma.user.updateMany({
+        where: { id: user.id, password: user.password },
         data: { password: hashed },
     });
+    if (!changed.count) return Response.json({ error: "Your password changed. Please try again." }, { status: 409 });
 
     return Response.json({ ok: true });
 }

@@ -244,7 +244,7 @@ export default function AboutUsPage() {
 
       {/* ================= HERO SECTION ================= */}
       <section className="bg-dark text-white py-5 text-center position-relative overflow-hidden" style={{ minHeight: "500px", display: "flex", alignItems: "center" }}>
-        <div className="position-absolute top-0 start-0 w-100 h-100" style={{ backgroundImage: "url('/assets/img/hero-african-farming.jpg')", backgroundSize: "cover", backgroundPosition: "center", opacity: 0.3 }}></div>
+        <div className="position-absolute top-0 start-0 w-100 h-100" style={{ backgroundImage: "url('/assets/img/smart_farm.jpg')", backgroundSize: "cover", backgroundPosition: "center", opacity: 0.3 }}></div>
         
         <div className="container position-relative z-1">
           <h1 className="display-3 fw-bold mb-4">Building the Digital Infrastructure for Profitable African Farming</h1>
@@ -295,7 +295,7 @@ export default function AboutUsPage() {
 
             <div className="col-lg-6 text-center">
               <Image 
-                src="/assets/img/gsfn-ecosystem.jpg" 
+                src="/assets/img/farm-project.jpeg"
                 alt="GSFN Agricultural Ecosystem" 
                 width={500} 
                 height={400} 
@@ -324,7 +324,7 @@ export default function AboutUsPage() {
             </div>
             <div className="col-lg-6 text-center">
               <Image 
-                src="/assets/img/vision-farming.jpg" 
+                src="/assets/img/smart_farm_portrait.jpg"
                 alt="Our Vision" 
                 width={400} 
                 height={300} 
@@ -350,7 +350,7 @@ export default function AboutUsPage() {
             </div>
             <div className="col-lg-6 order-lg-1 text-center mb-4 mb-lg-0">
               <Image 
-                src="/assets/img/mission-farming.jpg" 
+                src="/assets/img/green-house.jpeg"
                 alt="Our Mission" 
                 width={400} 
                 height={300} 
@@ -394,7 +394,7 @@ export default function AboutUsPage() {
 
             <div className="col-lg-6 text-center">
               <Image 
-                src="/assets/img/farmverse-platform.jpg" 
+                src="/assets/img/farmverse/dashboard.jpeg"
                 alt="FarmVerse Platform" 
                 width={400} 
                 height={400} 
@@ -463,14 +463,14 @@ export default function AboutUsPage() {
             <div className="col-lg-6">
               <div className="bg-light p-5 rounded" style={{ borderLeft: "5px solid #28a745" }}>
                 <p className="fs-4 fw-bold text-center mb-0">
-                  "Technology should not take the farmer out of farming. <br /> It should make the farmer better at farming."
+                  &quot;Technology should not take the farmer out of farming. <br /> It should make the farmer better at farming.&quot;
                 </p>
               </div>
             </div>
 
             <div className="col-lg-6 text-center">
               <Image 
-                src="/assets/img/farmer-technology.jpg" 
+                src="/assets/img/smart-agriculture-training.png"
                 alt="Farmer Using Technology" 
                 width={400} 
                 height={300} 
@@ -821,7 +821,7 @@ export default function AboutUsPage() {
         <div className="container">
           <h2 className="mb-4">Join the Agricultural Revolution</h2>
           <p className="fs-5 mb-4">
-            Be part of GSFN's mission to transform African farming through technology, organization, and scale.
+            Be part of GSFN&apos;s mission to transform African farming through technology, organization, and scale.
           </p>
           
           <div className="d-flex gap-3 justify-content-center flex-wrap">

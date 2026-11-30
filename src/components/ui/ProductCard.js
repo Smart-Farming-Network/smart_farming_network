@@ -9,7 +9,7 @@ export default function ProductCard({ product, onEdit, onDelete }) {
             <div className="row g-0 align-items-center">
                 <div className="col-md-3 text-center p-2" style={{ position: "relative", width: "100px", height: "100px" }}>
                     <Image
-                        src={product.image || "/assets/img/default-product.png"}
+                        src={product.image || "/assets/img/products/1.png"}
                         alt={product.name}
                         fill
                         style={{ objectFit: "cover" }}

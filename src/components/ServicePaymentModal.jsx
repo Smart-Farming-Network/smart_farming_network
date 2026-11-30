@@ -111,9 +111,6 @@ export default function ServicePaymentModal({
 
                     body: JSON.stringify({
 
-                        service:
-                            service.title,
-
                         serviceSlug:
                             service.slug || null,
 
@@ -124,10 +121,7 @@ export default function ServicePaymentModal({
                             form.email.trim(),
 
                         customerPhone:
-                            form.phone.trim(),
-
-                        amount:
-                            service.amount
+                            form.phone.trim()
 
                     })
                 }
@@ -539,7 +533,7 @@ export default function ServicePaymentModal({
                                         </li>
 
                                         <li>
-                                            Confirm that you've sent the receipt.
+                                            Confirm that you&apos;ve sent the receipt.
                                         </li>
 
                                     </ol>

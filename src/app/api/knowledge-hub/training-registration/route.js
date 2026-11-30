@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/libs/prisma";
-import { mailer } from "@/libs/mail";
-import { emailLayout } from "@/libs/emailLayout";
+import { sendRegistrationEmail } from "@/libs/mail";
+import { normalizeEmail } from "@/libs/userAccount";
+import { emailLayout, escapeHtml } from "@/libs/emailLayout";
 
 
 const ALLOWED_GENDERS = [
@@ -48,7 +49,7 @@ const ALLOWED_INTERESTS = [
 
 export async function POST(request) {
     try {
-        const body = await request.json();
+        const body = await request.json().catch(() => ({})) ?? {};
 
         const {
             fullName,
@@ -96,9 +97,7 @@ export async function POST(request) {
         const missingFields = Object.entries(requiredFields)
             .filter(
                 ([, value]) =>
-                    value === undefined ||
-                    value === null ||
-                    String(value).trim() === ""
+                    typeof value !== "string" || !value.trim()
             )
             .map(([field]) => field);
 
@@ -264,7 +263,7 @@ export async function POST(request) {
 
             if (
                 !Number.isInteger(normalizedFarmersReached) ||
-                normalizedFarmersReached < 0
+                normalizedFarmersReached < 0 || normalizedFarmersReached > 2147483647
             ) {
                 return NextResponse.json(
                     {
@@ -295,11 +294,11 @@ export async function POST(request) {
                 community: community.trim(),
 
                 position: position.trim(),
-                organization: organization?.trim() || null,
+                organization: typeof organization === "string" ? organization.trim() || null : null,
                 experience,
                 agriculturalArea: agriculturalArea.trim(),
                 farmersReached: normalizedFarmersReached,
-                challenges: challenges?.trim() || null,
+                challenges: typeof challenges === "string" ? challenges.trim() || null : null,
 
                 agriTechnology,
                 smartphoneType,
@@ -312,11 +311,10 @@ export async function POST(request) {
             },
         });
 
-        await mailer.sendMail({
-            from: `"${process.env.APP_NAME || "Support"}" <${process.env.ZOHO_SMTP_USER}>`,
+        await sendRegistrationEmail({
             to: normalizedEmail,
             subject: "Training Registration Confirmation",
-            html: emailLayout({ title: "Training Registration Confirmation", content: `<p>Dear ${fullName},</p><p>Thank you for registering for the training. We have received your registration and will be in touch with further details.</p><p>Best regards,<br/>The ${process.env.APP_NAME || "Support"} Team</p>` }),
+            html: emailLayout({ title: "Training Registration Confirmation", content: `<p>Dear ${escapeHtml(fullName)},</p><p>Thank you for registering for the training. We have received your registration and will be in touch with further details.</p><p>Best regards,<br/>The ${escapeHtml(process.env.APP_NAME || "Support")} Team</p>` }),
         });
 
         return NextResponse.json(

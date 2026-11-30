@@ -1,24 +1,20 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/libs/prisma";
-import { sendMail } from "@/libs/mail";
+import { sendRegistrationEmail } from "@/libs/mail";
+import { normalizeEmail } from "@/libs/userAccount";
+import { escapeHtml } from "@/libs/emailLayout";
 
 export async function POST(request) {
 
     try {
 
-        const body = await request.json();
-
-        const {
-            fullName,
-            company,
-            email,
-            accessLevel,
-            financialCapacity,
-            strategicVision,
-            engagementTimeline,
-            referralSource
-        } = body;
+        const body = await request.json().catch(() => null);
+        const email = normalizeEmail(body?.email);
+        const value = (field) => typeof body?.[field] === "string" ? body[field].trim() : "";
+        const { fullName, company, accessLevel, financialCapacity, strategicVision, engagementTimeline, referralSource } = Object.fromEntries(
+            ["fullName", "company", "accessLevel", "financialCapacity", "strategicVision", "engagementTimeline", "referralSource"].map((field) => [field, value(field)])
+        );
 
         // =========================
         // VALIDATION
@@ -52,7 +48,7 @@ export async function POST(request) {
         const existingApplication =
             await prisma.lP2026Registration.findFirst({
                 where: {
-                    email
+                    email: { equals: email, mode: "insensitive" }
                 }
             });
 
@@ -101,7 +97,7 @@ export async function POST(request) {
         // USER EMAIL
         // =========================
 
-        await sendMail({
+        await sendRegistrationEmail({
             to: email,
             subject:
                 "Welcome to the Smart Farmers Movement VIP Waitlist",
@@ -113,7 +109,7 @@ export async function POST(request) {
                     </h2>
 
                     <p>
-                        Dear ${fullName},
+                        Dear ${escapeHtml(fullName)},
                     </p>
 
                     <p>
@@ -161,7 +157,7 @@ export async function POST(request) {
         // ADMIN NOTIFICATION
         // =========================
 
-        await sendMail({
+        await sendRegistrationEmail({
             to: process.env.ZOHO_SMTP_USER,
             subject:
                 `New LP2026 Application - ${fullName}`,
@@ -179,37 +175,37 @@ export async function POST(request) {
 
                     <tr>
                         <td><strong>Name</strong></td>
-                        <td>${fullName}</td>
+                        <td>${escapeHtml(fullName)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Company</strong></td>
-                        <td>${company || "-"}</td>
+                        <td>${escapeHtml(company || "-")}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Email</strong></td>
-                        <td>${email}</td>
+                        <td>${escapeHtml(email)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Access Level</strong></td>
-                        <td>${accessLevel}</td>
+                        <td>${escapeHtml(accessLevel)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Financial Capacity</strong></td>
-                        <td>${financialCapacity}</td>
+                        <td>${escapeHtml(financialCapacity)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Engagement Timeline</strong></td>
-                        <td>${engagementTimeline}</td>
+                        <td>${escapeHtml(engagementTimeline)}</td>
                     </tr>
 
                     <tr>
                         <td><strong>Referral Source</strong></td>
-                        <td>${referralSource || "-"}</td>
+                        <td>${escapeHtml(referralSource || "-")}</td>
                     </tr>
 
                 </table>
@@ -221,7 +217,7 @@ export async function POST(request) {
                 </h4>
 
                 <p>
-                    ${strategicVision}
+                    ${escapeHtml(strategicVision)}
                 </p>
             `
         });

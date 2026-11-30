@@ -4,21 +4,28 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/AdminPageHeader";
 import Input from "@/components/ui/Input";
-import {router} from "next/router";
-import { s } from "framer-motion/client";
 
 export default function TrainingRegistrationDetail() {
     const router = useRouter();
     const { id } = useParams();
     const [registration, setRegistration] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        setLoading(true);
-        fetch(`/api/admin/knowledge-hub/training-registration/${id}`)
-            .then(res => res.json())
-            .then(setRegistration)
-            .finally(() => setLoading(false));
+        const controller = new AbortController();
+        async function load() {
+            try {
+                const response = await fetch(`/api/admin/knowledge-hub/training-registration/${id}`, { signal: controller.signal });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Unable to load registration.");
+                setRegistration(data);
+            } catch (error) {
+                if (!controller.signal.aborted) setError(error.message);
+            }
+        }
+        load();
+        return () => controller.abort();
     }, [id]);
 
     //delete function to handle delete registration
@@ -27,6 +34,7 @@ export default function TrainingRegistrationDetail() {
 
         try {
             setLoading(true);
+            setError("");
             const res = await fetch(`/api/admin/knowledge-hub/training-registration/${id}`, {
                 method: "DELETE"
             });
@@ -34,17 +42,18 @@ export default function TrainingRegistrationDetail() {
             if (res.ok) {
                 router.push("/admin/knowledge-hub/training-registration");
             } else {
-                console.error("Failed to delete registration");
+                const result = await res.json().catch(() => ({}));
+                setError(result.error || "Failed to delete registration.");
             }
         } catch (error) {
-            console.error("Error deleting registration:", error);
+            setError(error.message || "Failed to delete registration.");
         }
         finally {
             setLoading(false);
         }
     };
 
-    if (!registration) return <p className="text-muted">Loading registration details...</p>;
+    if (!registration) return <p className={error ? "text-danger" : "text-muted"} role="status">{error || "Loading registration details..."}</p>;
 
     return (
         <div className="container py-4">
@@ -53,6 +62,8 @@ export default function TrainingRegistrationDetail() {
                 backLink="/admin/knowledge-hub/training-registration"
                 backText="Back to Registrations"
             />
+
+            {error && <p className="text-danger" role="alert">{error}</p>}
 
             {/*form details read-only*/}
             <form className="row">

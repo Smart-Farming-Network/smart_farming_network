@@ -1,93 +1,35 @@
-import { prisma } from '@/libs/prisma';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/libs/auth';
-import { NextResponse } from 'next/server';
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/libs/auth";
+import { prisma } from "@/libs/prisma";
+import { userSummary } from "@/libs/userAccount";
+import { updateProfile } from "@/libs/profileVerification";
 
-/**
- * GET – Fetch current user with profile
- */
 export async function GET() {
     const session = await getServerSession(authOptions);
-    if (!session) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const user = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        include: { profile: true },
-    });
-
-    if (!user) {
-        return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    return NextResponse.json(user);
+    if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: userSummary });
+    return user ? Response.json(user) : Response.json({ error: "User not found" }, { status: 404 });
 }
 
-/**
- * PATCH – Update profile progressively (multi-step)
- */
-export async function PATCH(req) {
+export async function PATCH(request) {
     const session = await getServerSession(authOptions);
-    if (!session) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const data = await request.json().catch(() => null);
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return Response.json({ error: "Invalid profile data" }, { status: 400 });
     }
-
-    const {
-        firstName,
-        lastName,
-        phone,
-        roleSpecific,
-        documents,
-        profileStage,
-    } = await req.json();
-
-    // Upsert profile
-    await prisma.profile.upsert({
-        where: { userId: session.user.id },
-        update: {
-            ...(firstName !== undefined && { firstName }),
-            ...(lastName !== undefined && { lastName }),
-            ...(phone !== undefined && { phone }),
-            ...(roleSpecific !== undefined && { roleSpecific }),
-            ...(documents !== undefined && { documents }),
-        },
-        create: {
-            userId: session.user.id,
-            firstName,
-            lastName,
-            phone,
-            roleSpecific,
-            documents,
-        },
-    });
-
-    // --- Calculate completion percentage safely ---
-    let completionPct = 0;
-
-    if (firstName && lastName) completionPct += 30;
-    if (phone) completionPct += 10;
-
-    if (roleSpecific && Object.keys(roleSpecific).length > 0) {
-        completionPct += 40;
+    if (data.action === "account-details") {
+        const fields = {};
+        for (const key of ["firstName", "lastName", "phone"]) {
+            const value = data[key];
+            if (typeof value !== "string" || !value.trim() || value.length > 150) {
+                return Response.json({ error: "Enter your first name, last name, and phone number." }, { status: 400 });
+            }
+            fields[key] = value.trim();
+        }
+        const userId = session.user.id;
+        await prisma.profile.upsert({ where: { userId }, create: { userId, ...fields }, update: fields });
+        return Response.json({ success: true, profile: fields });
     }
-
-    if (documents && Array.isArray(documents) && documents.length > 0) {
-        completionPct += 20;
-    }
-
-    // Update user onboarding progress
-    await prisma.user.update({
-        where: { id: session.user.id },
-        data: {
-            ...(profileStage !== undefined && { profileStage }),
-            profileCompletionPct: completionPct,
-        },
-    });
-
-    return NextResponse.json({
-        success: true,
-        profileStage,
-        profileCompletionPct: completionPct,
-    });
+    return updateProfile(session.user.id, data, data.submit === true);
 }

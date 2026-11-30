@@ -18,7 +18,7 @@ export default function TrainingRegistrationSuccessPage() {
                         </span>
 
                         <h1>
-                            You're successfully registered!
+                            You&apos;re successfully registered!
                         </h1>
 
                         <p className="success-message">
@@ -42,7 +42,7 @@ export default function TrainingRegistrationSuccessPage() {
                                 </p>
 
                                 <small>
-                                    If you don't see the email in your inbox,
+                                    If you don&apos;t see the email in your inbox,
                                     please check your <strong>Spam</strong> or
                                     <strong> Junk</strong> folder.
                                 </small>

@@ -1,20 +1,15 @@
 "use client";
 
 import ServiceForm from "@/components/service/ServiceForm";
-import { useRouter } from "next/navigation";
+import AdminResourceEditor from "@/components/dashboard/AdminResourceEditor";
 
-export default function CreatePage() {
-    const router = useRouter();
-
-    const submit = async (data) => {
-        await fetch("/api/services", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-        });
-
-        router.push("/admin/services");
-    };
-
-    return <ServiceForm onSubmit={submit} />;
+export default function CreateServicePage() {
+    return (
+        <AdminResourceEditor
+            Form={ServiceForm}
+            endpoint="/api/services"
+            backPath="/admin/services"
+            resource="service"
+        />
+    );
 }

@@ -3,6 +3,31 @@ import { authOptions } from "./auth";
 import { ROLE_PERMISSIONS } from "@/auth/permissions/role-map";
 import { redirect } from "next/navigation";
 import { prisma } from "@/libs/prisma";
+import { getRolePermissions } from "@/auth/permissions/resolver";
+import { userSummary } from "@/libs/userAccount";
+
+export async function requireApiRole(allowedRoles) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+        return { response: Response.json({ error: "Sign in required" }, { status: 401 }) };
+    }
+    if (!allowedRoles.includes(session.user.role)) {
+        return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+    return { user: session.user };
+}
+
+export async function requireApiPermission(permission) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+        return { response: Response.json({ error: "Sign in required" }, { status: 401 }) };
+    }
+    const rolePermissions = getRolePermissions(session.user.role);
+    if (rolePermissions !== "*" && !rolePermissions.has(permission) && !session.user.permissions?.includes(permission)) {
+        return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+    }
+    return { user: session.user };
+}
 
 /**
  * Role-based access guard
@@ -66,12 +91,7 @@ export async function getCurrentUser() {
 
     return prisma.user.findUnique({
         where: { id: session.user.id },
-        include: {
-            profile: true,
-            permissions: {
-                include: { permission: true }
-            }
-        }
+        select: userSummary,
     });
 }
 

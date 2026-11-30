@@ -1,18 +1,17 @@
+import { readPagination } from "@/libs/pagination";
 import { prisma } from "@/libs/prisma";
 import { NextResponse } from "next/server";
 
 export async function GET(req){
-    const { searchParams } = new URL(req.url);
-
-    const page = Number(searchParams.get("page") || 1);
-    const limit = Number(searchParams.get("limit") || 10);
-    const skip = (page - 1) * limit; 
+    const { page, limit, skip, error } = readPagination(req);
+    if (error) return error;
     
     const [projects, total] = await Promise.all([
         prisma.project.findMany({
             orderBy: [
                 { updatedAt: "desc" },
                 { createdAt: "desc" },
+                { id: "desc" },
             ],
             skip,
             take: limit,
@@ -29,4 +28,3 @@ export async function GET(req){
         },
     });
 }
-

@@ -9,18 +9,18 @@ export default function ContentDetailPage() {
   const relatedItems = [
     {
       title: 'Precision Farming Techniques',
-      image: '/assets/img/related/1.jpeg',
-      link: '#'
+      image: '/assets/img/knowledge/smart-farming.avif',
+      link: '/knowledge-hub'
     },
     {
       title: 'Investment Opportunities in Agritech',
-      image: '/assets/img/related/2.jpeg',
-      link: '#'
+      image: '/assets/img/farm-project.jpeg',
+      link: '/knowledge-hub'
     },
     {
       title: 'Smart Irrigation Methods',
-      image: '/assets/img/related/3.jpeg',
-      link: '#'
+      image: '/assets/img/green-house.jpeg',
+      link: '/knowledge-hub'
     }
   ];
 

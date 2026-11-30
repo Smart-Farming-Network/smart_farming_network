@@ -175,6 +175,37 @@ model Cart {
   createdAt DateTime   @default(now())
 }
 
+model MarketPrice {
+  id          String   @id @default(uuid())
+  commodity   String
+  location    String
+  marketName  String?
+  unit        String
+  price       Decimal  @db.Decimal(12, 2)
+  source      String?
+  recordedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  priceHistory MarketPriceHistory[]
+
+  @@index([commodity, location])
+}
+
+model MarketPriceHistory {
+  id            String   @id @default(uuid())
+  marketPriceId String
+  previousPrice Decimal? @db.Decimal(12, 2)
+  price         Decimal  @db.Decimal(12, 2)
+  recordedAt    DateTime @default(now())
+  source        String?
+  createdAt     DateTime @default(now())
+
+  marketPrice MarketPrice @relation(fields: [marketPriceId], references: [id], onDelete: Restrict)
+
+  @@index([marketPriceId, recordedAt])
+}
+
 model CartItem {
   id        String   @id @default(uuid())
   cartId   String

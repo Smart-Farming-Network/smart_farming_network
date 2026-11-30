@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 export default function CheckoutSuccessPage() {
 
@@ -31,7 +32,7 @@ export default function CheckoutSuccessPage() {
 
                 // VERIFY PAYMENT
                 const res = await fetch(
-                    `/api/payment/sfm2026/verify?reference=${reference}`
+                    `/api/payment/sfm2026/verify?reference=${encodeURIComponent(reference)}`
                 );
 
                 const data = await res.json();
@@ -141,7 +142,7 @@ export default function CheckoutSuccessPage() {
                         </p>
 
                         <Link
-                            href="/sfm2026"
+                            href="/SFM2026"
                             className="btn btn-dark mt-4 px-4"
                         >
                             Try Again

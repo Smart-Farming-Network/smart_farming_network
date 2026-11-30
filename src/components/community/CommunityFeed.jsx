@@ -87,7 +87,11 @@ export default function CommunityFeed({ currentUser }) {
   }, [category, debouncedQuery, sort, savedOnly]);
 
   useEffect(() => {
-    loadFeed();
+    const timer = window.setTimeout(loadFeed, 0);
+    return () => {
+      window.clearTimeout(timer);
+      requestId.current += 1;
+    };
   }, [loadFeed]);
 
   const loadStats = useCallback(async () => {
@@ -96,13 +100,15 @@ export default function CommunityFeed({ currentUser }) {
   }, []);
 
   useEffect(() => {
-    loadStats();
+    const timer = window.setTimeout(loadStats, 0);
+    return () => window.clearTimeout(timer);
   }, [loadStats]);
 
   async function handleLoadMore() {
     if (loadingMore || meta.page >= meta.lastPage) return;
 
     setLoadingMore(true);
+    const id = requestId.current;
 
     const result = await fetchPosts({
       page: meta.page + 1,
@@ -112,6 +118,11 @@ export default function CommunityFeed({ currentUser }) {
       sort,
       savedOnly,
     });
+
+    if (id !== requestId.current) {
+      setLoadingMore(false);
+      return;
+    }
 
     if (result.ok) {
       // De-duplicate: a post created between page loads can shift paging.

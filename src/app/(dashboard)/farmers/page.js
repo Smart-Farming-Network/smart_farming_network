@@ -6,8 +6,6 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 
 export default function FarmersPage() {
   const [weather, setWeather] = useState({ temp: '', condition: '', icon: 'bi-cloud' });
-  const [verificationStatus, setVerificationStatus] = useState('success');
-  // options: 'success', 'warning', 'danger'
 
   // Get live weather using browser location + Open-Meteo API
   useEffect(() => {
@@ -16,16 +14,19 @@ export default function FarmersPage() {
         const { latitude, longitude } = pos.coords;
         try {
           const res = await fetch(
-            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weathercode`
+            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code`
           );
+          if (!res.ok) return;
           const data = await res.json();
           const temp = data?.current?.temperature_2m;
           const code = data?.current?.weathercode;
 
+          if (!Number.isFinite(temp) || !Number.isInteger(code)) return;
+
           let condition = 'Clear', icon = 'bi-sun';
-          if (code >= 45 && code < 60) { condition = 'Cloudy'; icon = 'bi-cloud'; }
-          else if (code >= 60 && code < 80) { condition = 'Rainy'; icon = 'bi-cloud-rain'; }
-          else if (code >= 80) { condition = 'Stormy'; icon = 'bi-cloud-lightning'; }
+          if (code >= 1 && code < 60) { condition = 'Cloudy'; icon = 'bi-cloud'; }
+          else if (code >= 60 && code < 95) { condition = 'Rainy'; icon = 'bi-cloud-rain'; }
+          else if (code >= 95) { condition = 'Stormy'; icon = 'bi-cloud-lightning'; }
 
           setWeather({ temp: `${temp}°C`, condition, icon });
         } catch (err) {
@@ -85,7 +86,7 @@ export default function FarmersPage() {
       </div>
 
       {/* Chart */}
-      <div className="row mb-4">
+      <div id="analytics" className="row mb-4">
         <div className="col-12">
           <h2 className="section-heading">Soil Moisture Overview</h2>
           <div className="card chart-card p-3">
@@ -95,7 +96,7 @@ export default function FarmersPage() {
       </div>
 
       {/* Projects */}
-      <div className="row">
+      <div id="projects" className="row">
         <div className="col-12">
           <h2 className="section-heading">Projects</h2>
           <div className="project-list">

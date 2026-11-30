@@ -2,27 +2,31 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/ui/AdminPageHeader";
-import Button from "@/components/ui/Button";
+import Link from "next/link";
 
 export default function TrainingRegistrationList() {
     const [registrations, setRegistrations] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchRegistrations = async () => {
-        const res = await fetch("/api/admin/knowledge-hub/training-registration");
-        const data = await res.json();
-        setRegistrations(data || []);
-        setLoading(false);
-    };
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        fetchRegistrations();
+        const controller = new AbortController();
+        async function load() {
+            try {
+                const res = await fetch("/api/admin/knowledge-hub/training-registration", { signal: controller.signal });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Unable to load registrations.");
+                setRegistrations(data);
+            } catch (error) {
+                if (!controller.signal.aborted) setError(error.message);
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+        load();
+        return () => controller.abort();
     }, []);
-
-    const handleView = (registration) => {
-        window.location.href = `/admin/knowledge-hub/training-registration/${registration.id}`;
-    };
-
 
     return (
         <div className="container py-4">
@@ -34,6 +38,8 @@ export default function TrainingRegistrationList() {
 
             {loading ? (
                 <p className="text-muted">Loading registrations...</p>
+            ) : error ? (
+                <p role="alert" className="text-danger">{error}</p>
             ) : registrations.length === 0 ? (
                 <p className="text-muted">No registrations found.</p>
             ) : (
@@ -52,7 +58,7 @@ export default function TrainingRegistrationList() {
                                     <td>{registration.fullName}</td>
                                     <td>{registration.email}</td>
                                     <td>
-                                        <Button onClick={() => handleView(registration)}>View</Button>
+                                        <Link className="btn btn-success" href={`/admin/knowledge-hub/training-registration/${registration.id}`}>View</Link>
                                     </td>
                                 </tr>
                             ))}

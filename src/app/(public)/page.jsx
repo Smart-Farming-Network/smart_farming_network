@@ -1,61 +1,93 @@
 'use client';
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
+import Script from "next/script";
+import { useEffect, useState } from "react";
+
+const galleryEvents = [
+  {
+    id: 1,
+    title: "Training Women in Tech & Business",
+    description: "In partnership with Yonash Skill Empowerment Services, we conducted a capacity-building session focused on empowering women with practical knowledge in technology and business.",
+    cover: "/assets/img/gallery/1.jpeg",
+    images: [
+      "/assets/img/gallery/1.jpeg",
+      "/assets/img/gallery/2.jpeg",
+    ],
+  },
+
+  {
+    id: 2,
+    title: "Own or Co-Own a Smart Farm",
+    description: "Through Goodlife Smart Farming Network, individuals and investors can now own or co-own a structured smart farm unit designed for modern, technology-driven agriculture.",
+    cover: "/assets/img/gallery/g1.jpeg",
+    images: [
+      "/assets/img/gallery/g3.jpeg",
+      "/assets/img/gallery/g4.jpeg",
+      "/assets/img/gallery/g5.jpeg",
+      "/assets/img/gallery/g6.jpeg",
+      "/assets/img/gallery/g7.jpeg",
+      "/assets/img/gallery/g8.jpeg",
+    ],
+  },
+];
 
 export default function Home() {
+  const [swiperReady, setSwiperReady] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.Swiper) {
+    if (!swiperReady || !window.Swiper) return;
 
-      new window.Swiper(".banner-fade", {
-        direction: "horizontal",
+    const sliders = [];
+    sliders.push(new window.Swiper(".banner-fade", {
+      direction: "horizontal",
+      loop: true,
+      effect: "fade",
+      autoplay: {
+        delay: 5000,
+        disableOnInteraction: false,
+      },
+      fadeEffect: { crossFade: true },
+      navigation: {
+        nextEl: ".swiper-button-next",
+        prevEl: ".swiper-button-prev"
+      },
+      pagination: {
+        el: '.banner-pagination',
+        clickable: true,
+      },
+    }));
+
+    sliders.push(new window.Swiper(".event-carousel", {
+      loop: true,
+      autoplay: {
+        delay: 20000,
+        disableOnInteraction: false,
+      },
+      speed: 900,
+      pagination: {
+        el: ".swiper-pagination",
+        clickable: true,
+      },
+      navigation: {
+        nextEl: ".swiper-button-next",
+        prevEl: ".swiper-button-prev",
+      },
+    }));
+
+    galleryEvents.forEach((event) => {
+      sliders.push(new window.Swiper(`.gallery-swiper-${event.id}`, {
         loop: true,
-        effect: "fade",
-        autoplay: {
-          delay: 5000,
-          disableOnInteraction: false,
-        },
-        fadeEffect: { crossFade: true },
         navigation: {
-          nextEl: ".swiper-button-next",
-          prevEl: ".swiper-button-prev"
+          nextEl: `.gallery-next-${event.id}`,
+          prevEl: `.gallery-prev-${event.id}`,
         },
-        pagination: {
-          el: '.banner-pagination',
-          clickable: true,
-        },
-      });
+      }));
+    });
+    return () => sliders.forEach((slider) => slider.destroy());
+  }, [swiperReady]);
 
-      new window.Swiper(".event-carousel", {
-        loop: true,
-        autoplay: {
-          delay: 20000,
-          disableOnInteraction: false,
-        },
-        speed: 900,
-        pagination: {
-          el: ".swiper-pagination",
-          clickable: true,
-        },
-        navigation: {
-          nextEl: ".swiper-button-next",
-          prevEl: ".swiper-button-prev",
-        },
-      });
-
-      galleryEvents.forEach((event) => {
-        new window.Swiper(`.gallery-swiper-${event.id}`, {
-          loop: true,
-          navigation: {
-            nextEl: `.gallery-next-${event.id}`,
-            prevEl: `.gallery-prev-${event.id}`,
-          },
-        });
-      });
-
-    }
-
+  useEffect(() => {
     const counters = document.querySelectorAll(".stat-number");
 
     const animateCounters = () => {
@@ -117,39 +149,18 @@ export default function Home() {
     const section = document.querySelector(".impact-stats-area");
     if (section) observer.observe(section);
 
+    return () => {
+      observer.disconnect();
+      animationObserver.disconnect();
+    };
+
   }, []);
 
-  const galleryEvents = [
-    {
-      id: 1,
-      title: "Training Women in Tech & Business",
-      description: "In partnership with Yonash Skill Empowerment Services, we conducted a capacity-building session focused on empowering women with practical knowledge in technology and business.",
-      cover: "/assets/img/gallery/1.jpeg",
-      images: [
-        "/assets/img/gallery/1.jpeg",
-        "/assets/img/gallery/2.jpeg",
-      ],
-    },
-
-    {
-      id: 2,
-      title: "Own or Co-Own a Smart Farm",
-      description: "Through Goodlife Smart Farming Network, individuals and investors can now own or co-own a structured smart farm unit designed for modern, technology-driven agriculture.",
-      cover: "/assets/img/gallery/g1.jpeg",
-      images: [
-        "/assets/img/gallery/g3.jpeg",
-        "/assets/img/gallery/g4.jpeg",
-        "/assets/img/gallery/g5.jpeg",
-        "/assets/img/gallery/g6.jpeg",
-        "/assets/img/gallery/g7.jpeg",
-        "/assets/img/gallery/g8.jpeg",
-      ],
-    },
-  ];
 
   return (
 
     <div>
+      <Script src="/assets/js/swiper-bundle.min.js" strategy="afterInteractive" onReady={() => setSwiperReady(true)} />
 
       {/* CAROUSEL SECTION */}
       <div className="banner-area navigation-circle text-light banner-style-one zoom-effect overflow-hidden">
@@ -245,7 +256,7 @@ export default function Home() {
                       <div className="info">
                         <h2>Project Farm 100</h2>
                         <p>
-                          Building Africa's Smart Agricultural Infrastructure.
+                          Building Africa&apos;s Smart Agricultural Infrastructure.
                         </p>
                         <div className="button">
                           <Link className="btn btn-theme btn-md radius animation" href="/project-farm-100">About the Project →</Link>
@@ -431,7 +442,7 @@ export default function Home() {
           <div className="row justify-content-center">
             <div className="col-lg-8 text-center">
               <p className="fs-5 mb-4">
-                We're just getting started. Every farmer who joins FarmVerse adds to a growing, verified network across Nigeria — and we'll be tracking and sharing our impact publicly as we scale.
+                We&apos;re just getting started. Every farmer who joins FarmVerse adds to a growing, verified network across Nigeria — and we&apos;ll be tracking and sharing our impact publicly as we scale.
               </p>
               
               <Link href="/farmverse" className="btn btn-theme btn-lg">
@@ -471,7 +482,7 @@ export default function Home() {
                   </div>
                   <div className="info">
                     <div className="top">
-                      <h4><Link className="text-white" href="/dashboard/profile">Smart Dashboard</Link></h4>
+                      <h4 className="text-white">Smart Dashboard</h4>
                     </div>
                     <p className="mb-3 text-white">
                       Real-time overview of all your farming operations, from crop health to weather conditions in one centralized dashboard.
@@ -527,7 +538,7 @@ export default function Home() {
 
             <div className="col-lg-4 col-md-6 service-one-single transform-el transform-x-left delay-2">
               <Link
-                href="#"
+                href="/farmverse"
                 className="text-decoration-none"
               >
                 <div className="service-style-one-item bg-black border-20 border-black-300">
@@ -539,7 +550,7 @@ export default function Home() {
                   </div>
                   <div className="info">
                     <div className="top">
-                      <h4><Link className="text-white" href="/farmverse">Activity Tracking</Link></h4>
+                      <h4 className="text-white">Activity Tracking</h4>
                     </div>
                     <p className="mb-3 text-white">
                       Log and monitor all farming activities, including planting, fertilization, pest control, and harvesting with detailed analytics.
@@ -565,7 +576,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="text-center">
-                  <h4><Link className="text-white" href="http://wa.me//+2349121881781">24/7 Support</Link></h4>
+                  <h4><Link className="text-white" href="https://wa.me/2349121881781">24/7 Support</Link></h4>
                   <p className="mb-3 text-white">
                     Get help when you need it the most.
                   </p>

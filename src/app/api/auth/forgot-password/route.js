@@ -1,43 +1,33 @@
 import { prisma } from "@/libs/prisma";
-import { mailer } from "@/libs/mail";
+import { sendMail } from "@/libs/mail";
+import { normalizeEmail } from "@/libs/userAccount";
 import { generateRawToken, hashToken } from "@/libs/passwordReset";
 import { resetPasswordEmail } from "@/libs/emailTemplates/resetPassword";
 
+export async function POST(request) {
+    const body = await request.json().catch(() => null);
+    const email = normalizeEmail(body?.email);
+    if (!email) return Response.json({ error: "Enter a valid email address." }, { status: 400 });
 
-export async function POST(req) {
-    const { email } = await req.json();
-
-    const user = await prisma.user.findUnique({ where: { email } });
-
-    // Silent response (prevents email enumeration)
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (!user) return Response.json({ ok: true });
 
-    // Invalidate previous unused tokens
-    await prisma.passwordResetToken.updateMany({
-        where: { userId: user.id, usedAt: null },
-        data: { usedAt: new Date() },
-    });
-
     const rawToken = generateRawToken();
-    const hashedToken = hashToken(rawToken);
+    const resetLink = new URL("/reset-password", process.env.APP_URL || process.env.NEXTAUTH_URL || request.url);
+    resetLink.searchParams.set("token", rawToken);
+    await prisma.$transaction([
+        prisma.passwordResetToken.updateMany({
+            where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() },
+        }),
+        prisma.passwordResetToken.create({
+            data: { userId: user.id, token: hashToken(rawToken), expiresAt: new Date(Date.now() + 30 * 60 * 1000) },
+        }),
+    ]);
 
-    await prisma.passwordResetToken.create({
-        data: {
-            userId: user.id,
-            token: hashedToken,
-            expiresAt: new Date(Date.now() + 1000 * 60 * 30), // 30 mins
-        },
-    });
-
-    const resetLink = `${process.env.APP_URL}/reset-password?token=${rawToken}`;
-
-    await mailer.sendMail({
-        from: `"${process.env.APP_NAME || "Support"}" <${process.env.ZOHO_SMTP_USER}>`,
-        to: email,
-        subject: "Reset your password",
-        html: resetPasswordEmail({ resetLink }),
-    });
-
-
+    try {
+        await sendMail({ to: email, subject: "Reset your password", html: resetPasswordEmail({ resetLink: resetLink.href }) });
+    } catch (error) {
+        console.error("Password reset email failed:", error.code || error.name);
+    }
     return Response.json({ ok: true });
 }

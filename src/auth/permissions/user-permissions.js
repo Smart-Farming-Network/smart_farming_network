@@ -1,7 +1,4 @@
-// import { PrismaClient } from '@prisma/client'
-import { PrismaClient } from '../src/generated/prisma/index.js'
-
-const prisma = new PrismaClient()
+import { prisma } from "@/libs/prisma";
 
 export async function getUserExtraPermissions(userId) {
     const records = await prisma.userPermission.findMany({

@@ -1,11 +1,8 @@
-'use client';
-
-import Preloader from "@/components/Preloader";
-
-
 export default function Loading() {
-
   return (
-    <Preloader />
+    <div className="d-flex justify-content-center py-5" role="status">
+      <span className="spinner-border text-success" aria-hidden="true" />
+      <span className="visually-hidden">Loading…</span>
+    </div>
   );
 }

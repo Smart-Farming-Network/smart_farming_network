@@ -16,7 +16,7 @@ export const authOptions = {
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email.toLowerCase().trim() },
-          include: { profile: true, permissions: { include: { permission: { select: { key: true } } } } },
+        include: { profile: true },
         });
 
         if (!user) return null;
@@ -24,14 +24,11 @@ export const authOptions = {
         const isValid = await bcrypt.compare(credentials.password, user.password);
         if (!isValid) return null;
 
-        const extraPermissions = user.permissions.map(p => p.permission.key);
-
         return {
           id: user.id,
           email: user.email,
           name: user.profile ? `${user.profile.firstName ?? ""} ${user.profile.lastName ?? ""}`.trim() : user.email,
           role: user.role,
-          permissions: extraPermissions,
         };
       },
     }),
@@ -42,11 +39,21 @@ export const authOptions = {
 
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id;
-        token.role = user.role;
-        token.permissions = user.permissions || [];
-      }
+      const id = user?.id ?? token.id;
+      if (!id) return null;
+
+      const account = await prisma.user.findUnique({
+        where: { id },
+        select: {
+          role: true,
+          permissions: { select: { permission: { select: { key: true } } } },
+        },
+      });
+      if (!account) return null;
+
+      token.id = id;
+      token.role = account.role;
+      token.permissions = account.permissions.map(({ permission }) => permission.key);
 
       return token;
     },

@@ -5,12 +5,12 @@ export default function StepDocumentsUpload({ documents, updateData, nextStep, p
             size: file.size,
             type: file.type,
         }));
-        updateData([...documents, ...files]);
+        updateData([...documents, ...files.filter((file) => !documents.some((item) => item.name === file.name && item.size === file.size))]);
     };
 
     return (
         <div>
-            <h4>Step 3: Upload Documents</h4>
+            <h4>Step 3: Select Documents</h4>
             <input type="file" multiple onChange={handleFileChange} className="form-control mb-3" />
             {documents.length > 0 && (
                 <ul>

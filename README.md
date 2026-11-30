@@ -1,51 +1,28 @@
-# Smart Farming Network (GSFN)
+# Goodlife Smart Farming Network
 
-**Empowering Farmers, Connecting Investors, and Revolutionizing Agriculture**
+Goodlife Smart Farming Network connects farmers, investors, and agricultural businesses. The application uses the Next.js App Router, React, Prisma, and PostgreSQL.
 
-Goodlife Smart Farming Network Ltd (GSFN) is a platform that connects farmers and investors globally. It uses IoT, AI and a blockchain wallet infrastructure to optimize farming, improve transparency, and create profitable agricultural opportunities.
+## Features
 
----
+- Public pages for GSFN, Project Farm 100, services, and Farmverse.
+- Marketplace with product categories, guest and account carts, Paystack checkout, and prices derived from marketplace records.
+- Services catalog with bank transfer instructions and WhatsApp receipt submission.
+- Farmer community with posts, replies, helpful votes, saved posts, and reporting.
+- Knowledge Hub articles, smart agriculture training registration, and Open-Meteo weather intelligence.
+- Smart Farmers Movement ticket payments, Investors & Partners Soirée applications, and Farmverse waitlist.
+- Account registration, password recovery, profile verification, and role-based dashboards.
+- Admin management for users, permissions, profile verification, products, projects, services, and training registrations.
+- Edna, the Gemini-powered agricultural assistant.
 
-## 🚀 Tech Stack
+The farmer and investor dashboards include sample portfolio, farm, and chart data. The verification wizard stores selected document details. Service receipts are reviewed through the existing WhatsApp workflow.
 
-- **Framework:** Next.js
-- **Styling:**  Styled Components
-- **State Management:** Context API
-- **Payment:** Stripe & Blockchain Integration
-- **Hosting:** Vercel
+## Local development
 
----
+1. Copy `.env.example` to `.env`. Configure a local PostgreSQL database and a unique `AUTH_SECRET`.
+2. Run `npm ci` to install dependencies and generate the Prisma client.
+3. Run `npx prisma migrate deploy` to apply the checked-in migrations to your local database.
+4. Run `npm run dev` and open http://localhost:3000.
 
-## 📁 Features
+Use `npm run lint`, `npx prisma validate`, and `npm run build` to check a change. The production build uses Turbopack. Run `npm start` to serve the result.
 
-### Homepage
-- Hero section with CTAs:  
-  - Join as a Farmer  
-  - Invest in Agriculture  
-  - Explore Marketplace
-- Visuals of farms and smart tech
-
-### Investor Portal
-- Dashboard with filters (location, ROI, crop)
-- Project analytics and risk assessment
-- Secure messaging with farmers
-
-### Farmer Portal
-- Seasonal farming calendar with alerts
-- Funding request submission
-- Storage and buyer connections
-
-### Marketplace
-- Buy/sell tools, seeds, produce
-- A secured wallet transactions channel
-
-### Market Insights
-- Live crop prices and demand trends
-- Export potential and logistics data
-
-### Learning Hub
-- Tutorials on AI, IoT, Blockchain in agri
-- Tips on scaling operations and getting funded
-
-### Partnerships
-- Connect with logistics, storage, and export partners
+Paystack test keys enable payment testing. SMTP, Cloudinary, Gemini, and service-payment bank details are configured separately in `.env`. See [the configuration template](.env.example).

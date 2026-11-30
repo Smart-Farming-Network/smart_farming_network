@@ -1,51 +1,39 @@
 import { prisma } from "@/libs/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/libs/auth";
-import { NextResponse } from "next/server";
+import { requireApiRole } from "@/libs/authGuard";
+import { userSummary } from "@/libs/userAccount";
 
-/**
- * GET – Pending verification requests
- */
 export async function GET() {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "ADMIN") {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
+    const { response } = await requireApiRole(["ADMIN"]);
+    if (response) return response;
     const pendingUsers = await prisma.user.findMany({
-        where: { verificationStatus: "PENDING" },
-        include: { profile: true },
+        where: { verificationStatus: "PENDING", profileStage: 4 },
+        select: userSummary,
     });
-
-    return NextResponse.json(pendingUsers);
+    return Response.json(pendingUsers);
 }
 
-/**
- * PATCH – Approve or Reject
- */
-export async function PATCH(req) {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "ADMIN") {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+export async function PATCH(request) {
+    const { response } = await requireApiRole(["ADMIN"]);
+    if (response) return response;
+    const { userId, action } = await request.json().catch(() => null) ?? {};
+    if (typeof userId !== "string" || !["APPROVE", "REJECT"].includes(action)) {
+        return Response.json({ error: "Invalid verification request" }, { status: 400 });
     }
-
-    const { userId, action } = await req.json();
-    if (!["APPROVE", "REJECT"].includes(action)) {
-        return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { requestedRole: true } });
+    if (!user) return Response.json({ error: "User not found" }, { status: 404 });
+    const approved = action === "APPROVE";
+    try {
+        const updated = await prisma.user.update({
+            where: { id: userId, verificationStatus: "PENDING", profileStage: 4 },
+            data: {
+                verificationStatus: approved ? "APPROVED" : "REJECTED",
+                ...(approved && user.requestedRole ? { role: user.requestedRole } : {}),
+            },
+            select: userSummary,
+        });
+        return Response.json(updated);
+    } catch (error) {
+        if (error.code === "P2025") return Response.json({ error: "This profile is not awaiting verification." }, { status: 409 });
+        throw error;
     }
-
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
-
-    const updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: {
-            verificationStatus: action === "APPROVE" ? "APPROVED" : "REJECTED",
-            role: action === "APPROVE" ? user.requestedRole : user.role,
-            updatedAt: new Date(),
-        },
-        include: { profile: true },
-    });
-
-    return NextResponse.json(updatedUser);
 }

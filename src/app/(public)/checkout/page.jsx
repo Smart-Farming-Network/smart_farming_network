@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Script from "next/script";
+
 
 export default function CheckoutPage() {
     const [cart, setCart] = useState({ items: [] });
     const [loading, setLoading] = useState(true);
+    const [paying, setPaying] = useState(false);
+    const [error, setError] = useState("");
     const [updatingItemId, setUpdatingItemId] = useState(null);
     const [email, setEmail] = useState(""); // guest or logged-in email
 
@@ -14,12 +16,11 @@ export default function CheckoutPage() {
     useEffect(() => {
         async function fetchData() {
             try {
-                setLoading(true);
-
                 // Fetch cart
                 const cartRes = await fetch("/api/cart");
                 const cartData = await cartRes.json();
-                setCart(cartData.data || { items: [] });
+                if (!cartRes.ok) throw new Error(cartData.message || "Unable to load your cart.");
+                setCart(cartData.data);
 
                 // Try fetching logged-in user
                 const profileRes = await fetch("/api/user/profile");
@@ -28,7 +29,7 @@ export default function CheckoutPage() {
                     setEmail(profileData.profile?.email || profileData.email || "");
                 }
             } catch (err) {
-                console.error("Failed to fetch data", err);
+                setError(err.message);
             } finally {
                 setLoading(false);
             }
@@ -41,9 +42,9 @@ export default function CheckoutPage() {
         0
     );
 
-    // Quantity update
     const updateQuantity = async (productId, delta) => {
         try {
+            setError("");
             setUpdatingItemId(productId);
             const res = await fetch("/api/cart", {
                 method: "PATCH",
@@ -51,9 +52,10 @@ export default function CheckoutPage() {
                 body: JSON.stringify({ productId, delta }),
             });
             const data = await res.json();
-            if (data.success) setCart(data.data);
+            if (!res.ok || !data.success) throw new Error(data.message || "Unable to update your cart.");
+            setCart(data.data);
         } catch (err) {
-            console.error(err);
+            setError(err.message);
         } finally {
             setUpdatingItemId(null);
         }
@@ -61,58 +63,43 @@ export default function CheckoutPage() {
 
     const removeItem = async (productId) => {
         try {
+            setError("");
+            setUpdatingItemId(productId);
             const res = await fetch("/api/cart", {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ productId }),
             });
             const data = await res.json();
-            if (data.success) setCart(data.data);
+            if (!res.ok || !data.success) throw new Error(data.message || "Unable to update your cart.");
+            setCart(data.data);
         } catch (err) {
-            console.error(err);
+            setError(err.message);
+        } finally {
+            setUpdatingItemId(null);
         }
     };
 
     // Paystack payment
     const handlePaystackPayment = async () => {
-        if (!email) {
-            alert("Please enter your email to proceed");
+        if (!email.trim()) {
+            setError("Please enter your email to proceed.");
             return;
         }
-
+        setPaying(true);
+        setError("");
         try {
-            setLoading(true);
             const res = await fetch("/api/payment/initialize", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, cart }),
+                body: JSON.stringify({ email }),
             });
-            const data = await res.json();
-
-            if (!data.success) {
-                alert(data.message);
-                return;
-            }
-
-            const handler = window.PaystackPop.setup({
-                key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
-                email,
-                amount: subtotal * 100,
-                ref: data.data.reference,
-                callback: function (response) {
-                    window.location.href = `/checkout/verify?reference=${response.reference}`;
-                },
-                onClose: function () {
-                    alert("Payment cancelled");
-                },
-            });
-
-            handler.openIframe();
-        } catch (err) {
-            console.error(err);
-            alert("Failed to initiate payment");
-        } finally {
-            setLoading(false);
+            const result = await res.json();
+            if (!res.ok || !result.success) throw new Error(result.message || "Failed to initiate payment.");
+            window.location.assign(result.data.authorization_url);
+        } catch (error) {
+            setError(error.message);
+            setPaying(false);
         }
     };
 
@@ -124,16 +111,14 @@ export default function CheckoutPage() {
 
     if (!cart.items.length) return (
         <div className="text-center py-5">
-            <h4>Your cart is empty.</h4>
+            {error ? <p role="alert" className="text-danger">{error}</p> : <h4>Your cart is empty.</h4>}
         </div>
     );
 
     return (
         <div className="container py-5">
-            {/* Paystack script */}
-            <Script src="https://js.paystack.co/v1/inline.js" strategy="afterInteractive" />
-
             <h2 className="mb-4">Checkout</h2>
+            {error && <p role="alert" className="alert alert-danger">{error}</p>}
 
             {/* Email input for guest (or prefilled for logged-in user) */}
             <div className="mb-3">
@@ -173,7 +158,7 @@ export default function CheckoutPage() {
                         <div className="d-flex gap-2 align-items-center">
                             <button
                                 className="btn btn-sm btn-outline-danger"
-                                disabled={updatingItemId === item.productId}
+                                disabled={updatingItemId !== null || paying}
                                 onClick={() => updateQuantity(item.productId, -1)}
                             >-</button>
 
@@ -181,12 +166,13 @@ export default function CheckoutPage() {
 
                             <button
                                 className="btn btn-sm btn-outline-success"
-                                disabled={updatingItemId === item.productId}
+                                disabled={updatingItemId !== null || paying}
                                 onClick={() => updateQuantity(item.productId, 1)}
                             >+</button>
 
                             <button
                                 className="btn btn-sm btn-danger"
+                                disabled={updatingItemId !== null || paying}
                                 onClick={() => removeItem(item.productId)}
                             >Remove</button>
                         </div>
@@ -211,9 +197,9 @@ export default function CheckoutPage() {
                 <button
                     className="btn btn-success w-100 mt-3"
                     onClick={handlePaystackPayment}
-                    disabled={loading}
+                    disabled={paying || updatingItemId !== null}
                 >
-                    Proceed to Payment
+                    {paying ? "Opening Paystack…" : "Proceed to Payment"}
                 </button>
             </div>
         </div>

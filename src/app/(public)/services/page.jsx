@@ -5,7 +5,6 @@ import { useState, useEffect } from "react";
 
 import ServiceModern from "@/components/ServiceCard";
 import ServicePaymentModal from "@/components/ServicePaymentModal";
-import { div } from "framer-motion/client";
 
 
 export default function ServicesPage() {
@@ -19,15 +18,32 @@ export default function ServicesPage() {
     const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchServices = async () => {
-        const res = await fetch("/api/services");
-        const data = await res.json();
-        setServices(data.data || []);
-        setLoading(false);
-    };
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        fetchServices();
+        const controller = new AbortController();
+        async function loadServices() {
+            try {
+                const services = [];
+                let page = 1;
+                let lastPage;
+                do {
+                    const res = await fetch(`/api/services?page=${page}&limit=100`, { signal: controller.signal });
+                    const result = await res.json();
+                    if (!res.ok) throw new Error("Unable to load services.");
+                    services.push(...result.data);
+                    lastPage = result.meta.lastPage;
+                    page += 1;
+                } while (page <= lastPage);
+                setServices(services);
+            } catch (error) {
+                if (!controller.signal.aborted) setError(error.message);
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+        loadServices();
+        return () => controller.abort();
     }, []);
 
 
@@ -163,6 +179,8 @@ export default function ServicesPage() {
                             <p className="text-muted text-center">
                                 Loading services...
                             </p>
+                        ) : error ? (
+                            <p role="alert" className="text-danger text-center">{error}</p>
                         ) : services.length === 0 ? (
                             <p className="text-muted text-center">
                                 No services found.
@@ -182,12 +200,7 @@ export default function ServicesPage() {
                                                 : []
                                         }
                                         button="Pay Now"
-                                        onClick={() =>
-                                            handleServiceClick({
-                                                ...service,
-                                                amount: service.price,
-                                            })
-                                        }
+                                        onClick={() => handleServiceClick(service)}
                                     />
                                 ))}
                             </div>

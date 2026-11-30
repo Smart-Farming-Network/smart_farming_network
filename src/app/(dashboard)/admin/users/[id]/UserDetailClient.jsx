@@ -73,7 +73,7 @@ export default function UserDetailClient({ user }) {
                     </div>
                 </form>
 
-                {verificationStatus === "PENDING" && (
+                {verificationStatus === "PENDING" && user.profileStage === 4 && (
                     <div className="mt-3 d-flex gap-2 mb-4 border-bottom pb-3">
                         <Button
                             className="btn-success me-2"

@@ -1,118 +1,51 @@
+import { requireApiPermission } from "@/libs/authGuard";
+import { PERMISSIONS } from "@/auth/permissions/permission-keys";
 import { prisma } from "@/libs/prisma";
-import { generateSlug } from "@/libs/slugify";
-import { uploadImage, deleteImage } from "@/libs/cloudinary";
+import { readCatalogFields, writeWithImage, catalogError, cleanImage } from "@/libs/catalogWrite";
 
-/**
- * GET single product
- */
-export async function GET(req, { params }) {
-    const product = await prisma.product.findUnique({
-        where: { id: params.id },
-    });
-
-    if (!product) {
-        return new Response(JSON.stringify({ error: "Product not found" }), { status: 404 });
-    }
-
-    return new Response(JSON.stringify(product), { status: 200 });
+export async function GET(_request, { params }) {
+    const { id } = await params;
+    const record = await prisma.product.findUnique({ where: { id } });
+    if (!record) return Response.json({ error: "Product not found" }, { status: 404 });
+    return Response.json(record);
 }
 
-/**
- * UPDATE product
- */
-export async function PUT(req, { params }) {
-    const body = await req.json();
+export async function PUT(request, { params }) {
+    const { response } = await requireApiPermission(PERMISSIONS.PRODUCT_UPDATE);
+    if (response) return response;
+    const { id } = await params;
+    const input = await readCatalogFields(request, "product", true);
+    if (input.error) return input.error;
+    const current = await prisma.product.findUnique({ where: { id } });
+    if (!current) return Response.json({ error: "Product not found" }, { status: 404 });
 
-    const existingProduct = await prisma.product.findUnique({
-        where: {
-            id: params.id,
-        },
-    });
-
-    if (!existingProduct) {
-        return new Response(
-            JSON.stringify({
-                error: "Product not found",
-            }),
-            {
-                status: 404,
-            }
-        );
+    const { fields, image } = input;
+    const priceHistory = fields.price === current.price
+        ? undefined
+        : { create: { price: fields.price, previousPrice: current.price } };
+    try {
+        const record = await writeWithImage(image, current, (media) => prisma.product.update({
+            where: { id, updatedAt: current.updatedAt },
+            data: { ...fields, ...media, priceHistory },
+        }));
+        return Response.json(record);
+    } catch (error) {
+        return catalogError(error, "Product", true);
     }
+}
 
-    let image = existingProduct.image;
-    let imageId = existingProduct.imageId;
-
-    if (body.image && body.image.startsWith("data:image")) {
-
-        if (imageId) {
-            await deleteImage(imageId);
-        }
-
-        const uploaded = await uploadImage(body.image);
-
-        image = uploaded.url;
-        imageId = uploaded.publicId;
-    }
-
-    const newPrice = Number(body.price);
-    const oldPrice = Number(existingProduct.price);
-
-    const priceChanged = newPrice !== oldPrice;
-
-    const product = await prisma.$transaction(async (tx) => {
-
-        // Record price change
-        if (priceChanged) {
-            await tx.productPriceHistory.create({
-                data: {
-                    productId: existingProduct.id,
-                    price: newPrice,
-                    previousPrice: oldPrice,
-                },
-            });
-        }
-
-        // Update product
-        return tx.product.update({
-            where: {
-                id: params.id,
-            },
-            data: {
-                name: body.name,
-                slug: generateSlug(body.name),
-                price: newPrice,
-                category: body.category,
-                image,
-                imageId,
-            },
+export async function DELETE(_request, { params }) {
+    const { response } = await requireApiPermission(PERMISSIONS.PRODUCT_DELETE);
+    if (response) return response;
+    const { id } = await params;
+    try {
+        const record = await prisma.$transaction(async (tx) => {
+            await tx.cartItem.deleteMany({ where: { productId: id } });
+            return tx.product.delete({ where: { id } });
         });
-    });
-
-    return Response.json(product, {
-        status: 200,
-    });
-}
-
-/**
- * DELETE product + Cloudinary cleanup
- */
-export async function DELETE(req, { params }) {
-    const product = await prisma.product.findUnique({
-        where: { id: params.id },
-    });
-
-    if (!product) {
-        return new Response(JSON.stringify({ error: "Product not found" }), { status: 404 });
+        await cleanImage(record.imageId);
+        return Response.json({ success: true });
+    } catch (error) {
+        return catalogError(error, "Product");
     }
-
-    if (product.imageId) {
-        await deleteImage(product.imageId);
-    }
-
-    await prisma.product.delete({
-        where: { id: params.id },
-    });
-
-    return new Response(JSON.stringify({ success: true }), { status: 200 });
 }

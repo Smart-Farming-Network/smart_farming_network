@@ -5,20 +5,9 @@ import { useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import PageHeader from "../ui/AdminPageHeader";
+import { readImage } from "@/libs/readImage";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
-
-const toBase64 = (file) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(
-      new Error("Unable to read the selected image.")
-    );
-
-    reader.readAsDataURL(file);
-  });
 
 export default function ProjectForm({ initialData, onSubmit }) {
   const [form, setForm] = useState({
@@ -78,7 +67,7 @@ export default function ProjectForm({ initialData, onSubmit }) {
       let image = form.image;
 
       if (image instanceof File) {
-        image = await toBase64(image);
+        image = await readImage(image);
       }
 
       await onSubmit({

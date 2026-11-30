@@ -1,7 +1,7 @@
 import { prisma } from "@/libs/prisma";
 
 export async function GET(req, { params }) {
-    const { slug } = params;
+    const { slug } = await params;
 
     if (!slug) {
         return Response.json(

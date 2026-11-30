@@ -155,7 +155,7 @@ export default function SmartAgricultureTrainingPage() {
                 <div className="container">
 
                     <div className="section-heading text-center">
-                        <span>WHAT YOU'LL LEARN</span>
+                        <span>WHAT YOU&apos;LL LEARN</span>
                         <h2>
                             Practical Skills for Modern Agriculture
                         </h2>

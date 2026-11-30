@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Logout } from "./Logout";
@@ -8,12 +8,7 @@ import { getRedirectByRole } from "@/libs/roleRedirect";
 
 export default function HeaderClient({ session }) {
   const [open, setOpen] = useState(false); // mobile nav state
-  const [mounted, setMounted] = useState(false); // for hydration
   const role = session?.user?.role;
-
-  useEffect(() => setMounted(true), []);
-
-  if (!mounted) return null;
 
   const dashboardUrl = getRedirectByRole(role);
 

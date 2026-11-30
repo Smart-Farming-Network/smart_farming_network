@@ -1,301 +1,70 @@
-import { NextResponse } from "next/server";
-import { randomInt } from "crypto";
-
+import { randomInt } from "node:crypto";
 import { prisma } from "@/libs/prisma";
+import { normalizeEmail } from "@/libs/userAccount";
 
+const fail = (message, status) => Response.json({ success: false, message }, { status });
+const text = (value) => typeof value === "string" ? value.trim() : "";
 
-/*
-|--------------------------------------------------------------------------
-| Generate Human-Friendly Reference
-|--------------------------------------------------------------------------
-*/
-
-function generateReference() {
-
-    const date = new Date();
-
-    const year = date.getFullYear();
-
-    const month = String(
-        date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-        date.getDate()
-    ).padStart(2, "0");
-
-    const random = randomInt(
-        1000,
-        10000
-    );
-
-    return `GSFN-SVC-${year}${month}${day}-${random}`;
-
+function makeReference() {
+    const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+    return `GSFN-SVC-${date}-${randomInt(1000, 10000)}`;
 }
 
-
-/*
-|--------------------------------------------------------------------------
-| POST
-|--------------------------------------------------------------------------
-*/
-
 export async function POST(request) {
-
-    try {
-
-        const body = await request.json();
-
-        const {
-            service,
-            serviceSlug,
-            customerName,
-            customerEmail,
-            customerPhone,
-            amount
-        } = body;
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validation
-        |--------------------------------------------------------------------------
-        */
-
-        if (!service) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Service is required."
-                },
-                {
-                    status: 400
-                }
-            );
-
-        }
-
-        if (!customerName) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Customer name is required."
-                },
-                {
-                    status: 400
-                }
-            );
-
-        }
-
-        if (!customerEmail) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Customer email is required."
-                },
-                {
-                    status: 400
-                }
-            );
-
-        }
-
-        if (!customerPhone) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Customer phone number is required."
-                },
-                {
-                    status: 400
-                }
-            );
-
-        }
-
-        if (!amount || Number(amount) <= 0) {
-
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "A valid payment amount is required."
-                },
-                {
-                    status: 400
-                }
-            );
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Generate Reference
-        |--------------------------------------------------------------------------
-        */
-
-        let reference;
-
-        let exists = true;
-
-        while (exists) {
-
-            reference = generateReference();
-
-            const existing =
-                await prisma.servicePayment.findUnique({
-                    where: {
-                        reference
-                    }
-                });
-
-            exists = Boolean(existing);
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Create Payment
-        |--------------------------------------------------------------------------
-        */
-
-        const payment =
-            await prisma.servicePayment.create({
-
-                data: {
-
-                    reference,
-
-                    service,
-
-                    serviceSlug:
-                        serviceSlug || null,
-
-                    customerName,
-
-                    customerEmail:
-                        customerEmail.toLowerCase().trim(),
-
-                    customerPhone,
-
-                    amount: Number(amount),
-
-                    currency: "NGN",
-
-                    status: "PENDING",
-
-                    whatsappNumber:
-                        process.env.SERVICE_PAYMENT_WHATSAPP
-
-                }
-
-            });
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Payment Instructions
-        |--------------------------------------------------------------------------
-        */
-
-        const whatsappMessage = encodeURIComponent(
-            `Hello Goodlife Smart Farming Network,
-
-I have made payment for a service.
-
-Reference: ${payment.reference}
-Payment UUID: ${payment.id}
-
-Service: ${payment.service}
-Amount: ₦${Number(payment.amount).toLocaleString()}
-
-Customer Name: ${payment.customerName}
-Email: ${payment.customerEmail}
-Phone: ${payment.customerPhone}
-
-I am attaching my payment receipt for verification.`
-        );
-
-
-        const whatsappUrl =
-            `https://wa.me/${process.env.SERVICE_PAYMENT_WHATSAPP}?text=${whatsappMessage}`;
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Response
-        |--------------------------------------------------------------------------
-        */
-
-        return NextResponse.json({
-
-            success: true,
-
-            message:
-                "Payment registration created successfully.",
-
-            data: {
-
-                id: payment.id,
-
-                reference:
-                    payment.reference,
-
-                service:
-                    payment.service,
-
-                amount:
-                    Number(payment.amount),
-
-                currency:
-                    payment.currency,
-
-                status:
-                    payment.status,
-
-                paymentDetails: {
-
-                    bank:
-                        process.env.SERVICE_PAYMENT_BANK,
-
-                    accountName:
-                        process.env.SERVICE_PAYMENT_ACCOUNT_NAME,
-
-                    accountNumber:
-                        process.env.SERVICE_PAYMENT_ACCOUNT_NUMBER
-
-                },
-
-                whatsappUrl
-
-            }
-
-        });
-
-    } catch (error) {
-
-        console.error(
-            "SERVICE_PAYMENT_CREATE_ERROR:",
-            error
-        );
-
-        return NextResponse.json(
-            {
-                success: false,
-                message:
-                    "Unable to create payment record."
-            },
-            {
-                status: 500
-            }
-        );
-
+    const body = await request.json().catch(() => null);
+    const slug = text(body?.serviceSlug);
+    const customerName = text(body?.customerName);
+    const customerEmail = normalizeEmail(body?.customerEmail);
+    const customerPhone = text(body?.customerPhone);
+    if (!slug || !customerName || !customerEmail || !customerPhone) {
+        return fail("Select a service and enter your name, email, and phone number.", 400);
+    }
+    const whatsappNumber = process.env.SERVICE_PAYMENT_WHATSAPP?.replace(/\D/g, "");
+    const paymentDetails = {
+        bank: process.env.SERVICE_PAYMENT_BANK,
+        accountName: process.env.SERVICE_PAYMENT_ACCOUNT_NAME,
+        accountNumber: process.env.SERVICE_PAYMENT_ACCOUNT_NUMBER,
+    };
+    if (!whatsappNumber || Object.values(paymentDetails).some((value) => !value?.trim())) {
+        return fail("Bank transfer is temporarily unavailable.", 503);
     }
 
+    try {
+        const service = await prisma.service.findUnique({ where: { slug } });
+        if (!service) return fail("Service not found.", 404);
+        if (!Number.isFinite(service.price) || service.price <= 0) return fail("Contact us to get a price for this service.", 400);
+        const data = {
+            service: service.title, serviceSlug: service.slug,
+            customerName, customerEmail, customerPhone, amount: service.price, whatsappNumber,
+        };
+        let payment;
+        for (let attempt = 0; attempt < 5 && !payment; attempt += 1) {
+            try {
+                payment = await prisma.servicePayment.create({ data: { ...data, reference: makeReference() } });
+            } catch (error) {
+                if (error.code !== "P2002") throw error;
+            }
+        }
+        if (!payment) return fail("Unable to create a unique payment reference. Please try again.", 503);
+        const amount = Number(payment.amount);
+        const message = [
+            "Hello Goodlife Smart Farming Network,", "", "I have made payment for a service.", "",
+            `Reference: ${payment.reference}`, `Payment UUID: ${payment.id}`,
+            `Service: ${payment.service}`,
+            `Amount: ${amount.toLocaleString("en-NG", { style: "currency", currency: "NGN" })}`,
+            `Customer Name: ${customerName}`, `Email: ${customerEmail}`, `Phone: ${customerPhone}`, "",
+            "I am attaching my payment receipt for verification.",
+        ].join("\n");
+        return Response.json({
+            success: true, message: "Payment registration created successfully.",
+            data: {
+                id: payment.id, reference: payment.reference, service: payment.service,
+                amount, currency: payment.currency, status: payment.status, paymentDetails,
+                whatsappUrl: `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`,
+            },
+        });
+    } catch (error) {
+        console.error("Service payment creation failed:", error);
+        return fail("Unable to create payment record.", 500);
+    }
 }

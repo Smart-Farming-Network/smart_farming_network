@@ -132,7 +132,7 @@ export default function FarmVersePage() {
                                 className="lead text-light mb-5"
                                 style={{ maxWidth: "700px" }}
                             >
-                                FarmVerse is Africa's intelligent digital farming
+                                FarmVerse is Africa&apos;s intelligent digital farming
                                 ecosystem connecting farmers, investors,
                                 agribusinesses, buyers and technology into one
                                 trusted platform.
@@ -210,7 +210,7 @@ export default function FarmVersePage() {
                         <small
                             className="text-uppercase text-muted fw-semibold"
                         >
-                            Building Africa's Future Together
+                            Building Africa&apos;s Future Together
                         </small>
 
                         <h2 className="fw-bold mt-2">
@@ -504,7 +504,7 @@ export default function FarmVersePage() {
                         <div className="col-lg-6 text-center">
 
                             <Image
-                                src="/assets/img/farmverse-mockup.png"
+                                src="/assets/img/farmverse/dashboard.jpeg"
                                 width={300}
                                 height={500}
                                 alt="FarmVerse App"

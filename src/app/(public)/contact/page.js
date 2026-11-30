@@ -1,4 +1,5 @@
 import Image from "next/image";
+import ContactForm from "@/components/ContactForm";
 
 export default function Contact() {
     return (
@@ -16,47 +17,7 @@ export default function Contact() {
                     <div className="col-lg-6">
                         <div className="card shadow-lg border-0 p-4" style={{ boxShadow: "0 8px 25px rgba(0, 0, 0, 0.15)" }}>
                             <h3 className="fw-semibold mb-4">Send Us a Message</h3>
-                            <form>
-                                <div className="mb-3">
-                                    <label htmlFor="name" className="form-label">Full Name</label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        className="form-control"
-                                        placeholder="John Doe"
-                                    />
-                                </div>
-                                <div className="mb-3">
-                                    <label htmlFor="email" className="form-label">Email Address</label>
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        className="form-control"
-                                        placeholder="you@example.com"
-                                    />
-                                </div>
-                                <div className="mb-3">
-                                    <label htmlFor="phone" className="form-label">Phone</label>
-                                    <input
-                                        type="text"
-                                        id="phone"
-                                        className="form-control"
-                                        placeholder="+1 234 567 890"
-                                    />
-                                </div>
-                                <div className="mb-3">
-                                    <label htmlFor="message" className="form-label">Message</label>
-                                    <textarea
-                                        id="message"
-                                        rows="4"
-                                        className="form-control"
-                                        placeholder="Tell us about your project..."
-                                    ></textarea>
-                                </div>
-                                <button type="submit" className="btn btn-primary w-100">
-                                    <i className="bi bi-send me-2"></i> Send Message
-                                </button>
-                            </form>
+                            <ContactForm />
                         </div>
                     </div>
 

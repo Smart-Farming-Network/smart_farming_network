@@ -1,17 +1,14 @@
-'use client';
-
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-export default function PaymentFailPage() {
-    const reference = useSearchParams().get("reference");
+export default async function PaymentFailPage({ searchParams }) {
+    const { reference } = await searchParams;
 
     return (
         <div className="container py-5 text-center">
             <h2 className="text-danger mb-3">Payment Failed ❌</h2>
             <p>We couldn’t complete your payment.</p>
 
-            {reference && (
+            {typeof reference === "string" && reference && (
                 <small className="text-muted">
                     Reference: <strong>{reference}</strong>
                 </small>

@@ -24,11 +24,13 @@ export default function ProfileCompletionForm({ user }) {
     );
 
     const [currentStep, setCurrentStep] = useState(initialStep);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
 
     /**
      * Editable until APPROVED
      */
-    const isLocked = user.verificationStatus === 'APPROVED';
+    const isLocked = user.verificationStatus === 'APPROVED' || (user.verificationStatus === 'PENDING' && user.profileStage === 4);
 
     const [formData, setFormData] = useState({
         firstName: user.profile?.firstName || '',
@@ -62,27 +64,31 @@ export default function ProfileCompletionForm({ user }) {
      * Backend owns completion logic
      */
     const handleSubmit = async () => {
+        setSubmitting(true);
+        setError('');
         try {
             const res = await fetch('/api/user/profile', {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
+                body: JSON.stringify({ ...formData, submit: true }),
             });
 
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Submission failed');
 
-            router.refresh(); // reload with updated server state
+            router.push('/dashboard');
+            router.refresh();
         } catch (err) {
-            console.error(err);
-            alert(err.message);
+            setError(err.message);
+        } finally {
+            setSubmitting(false);
         }
     };
 
     if (isLocked) {
         return (
             <div className="alert alert-info">
-                Your profile is under review. Editing is disabled.
+                {user.verificationStatus === 'APPROVED' ? 'Your profile has been verified.' : 'Your profile is under review.'}
             </div>
         );
     }
@@ -90,6 +96,7 @@ export default function ProfileCompletionForm({ user }) {
     return (
         <div className="profile-completion-form container py-4">
             <ProgressTracker progress={progressPct} />
+            {error && <p className="alert alert-danger mt-3" role="alert">{error}</p>}
 
             <div className="form-steps mt-4">
                 {currentStep === 0 && (
@@ -124,6 +131,7 @@ export default function ProfileCompletionForm({ user }) {
                         data={formData}
                         prevStep={prevStep}
                         handleSubmit={handleSubmit}
+                        submitting={submitting}
                     />
                 )}
             </div>

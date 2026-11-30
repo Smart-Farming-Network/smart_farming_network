@@ -1,121 +1,45 @@
+import { requireApiRole } from "@/libs/authGuard";
 import { prisma } from "@/libs/prisma";
-import { generateSlug } from "@/libs/slugify";
-import { uploadImage, deleteImage } from "@/libs/cloudinary";
+import { readCatalogFields, writeWithImage, catalogError, cleanImage } from "@/libs/catalogWrite";
 
-/**
- * GET single service
- */
-export async function GET(req, { params }) {
-    const service = await prisma.service.findUnique({
-        where: { id: params.id },
-    });
-
-    if (!service) {
-        return new Response(JSON.stringify({ error: "service not found" }), { status: 404 });
-    }
-
-    return new Response(JSON.stringify(service), { status: 200 });
+export async function GET(_request, { params }) {
+    const { id } = await params;
+    const record = await prisma.service.findUnique({ where: { id } });
+    if (!record) return Response.json({ error: "Service not found" }, { status: 404 });
+    return Response.json(record);
 }
 
-/**
- * UPDATE service
- */
-export async function PUT(req, { params }) {
+export async function PUT(request, { params }) {
+    const { response } = await requireApiRole(["ADMIN"]);
+    if (response) return response;
+    const { id } = await params;
+    const input = await readCatalogFields(request, "service", true);
+    if (input.error) return input.error;
+    const current = await prisma.service.findUnique({ where: { id } });
+    if (!current) return Response.json({ error: "Service not found" }, { status: 404 });
+
+    const { fields, image } = input;
+    delete fields.slug;
     try {
-        const body = await req.json();
-
-        const existingService = await prisma.service.findUnique({
-            where: {
-                id: params.id,
-            },
-        });
-
-        if (!existingService) {
-            return Response.json(
-                {
-                    success: false,
-                    error: "Service not found",
-                },
-                { status: 404 }
-            );
-        }
-
-        let image = existingService.image;
-        let imageId = existingService.imageId;
-
-        /**
-         * Only upload a new image when
-         * a new base64 image was submitted.
-         */
-        if (
-            body.image &&
-            typeof body.image === "string" &&
-            body.image.startsWith("data:image")
-        ) {
-            // Delete old image
-            if (imageId) {
-                await deleteImage(imageId);
-            }
-
-            // Upload new image
-            const uploaded = await uploadImage(body.image);
-
-            image = uploaded.url;
-            imageId = uploaded.publicId;
-        }
-
-        const service = await prisma.service.update({
-            where: {
-                id: params.id,
-            },
-            data: {
-                title: body.title,
-                price: Number(body.price),
-                categories: body.categories || [],
-                image,
-                imageId,
-            },
-        });
-
-        return Response.json(
-            {
-                success: true,
-                data: service,
-            },
-            { status: 200 }
-        );
+        const record = await writeWithImage(image, current, (media) => prisma.service.update({
+            where: { id, updatedAt: current.updatedAt },
+            data: { ...fields, ...media },
+        }));
+        return Response.json({ success: true, data: record });
     } catch (error) {
-        console.error("UPDATE SERVICE ERROR:", error);
-
-        return Response.json(
-            {
-                success: false,
-                error: "Failed to update service",
-            },
-            { status: 500 }
-        );
+        return catalogError(error, "Service", true);
     }
 }
 
-/**
- * DELETE service + Cloudinary cleanup
- */
-export async function DELETE(req, { params }) {
-    const service = await prisma.service.findUnique({
-        where: { id: params.id },
-    });
-
-    if (!service) {
-        return new Response(JSON.stringify({ error: "service not found" }), { status: 404 });
+export async function DELETE(_request, { params }) {
+    const { response } = await requireApiRole(["ADMIN"]);
+    if (response) return response;
+    const { id } = await params;
+    try {
+        const record = await prisma.service.delete({ where: { id } });
+        await cleanImage(record.imageId);
+        return Response.json({ success: true });
+    } catch (error) {
+        return catalogError(error, "Service");
     }
-
-    if (service.imageId) {
-        await deleteImage(service.imageId);
-    }
-
-    await prisma.service.delete({
-        where: { id: params.id },
-    });
-
-    return new Response(JSON.stringify({ success: true }), { status: 200 });
 }

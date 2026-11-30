@@ -5,21 +5,12 @@ import { useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import PageHeader from "../ui/AdminPageHeader";
-
-const toBase64 = (file) =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.readAsDataURL(file);
-
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-    });
+import { readImage } from "@/libs/readImage";
 
 export default function ServiceForm({ initialData, onSubmit }) {
     const [form, setForm] = useState({
         title: initialData?.title || "",
-        price: initialData?.price || "",
+        price: initialData?.price ?? "",
         categories: Array.isArray(initialData?.categories)
             ? initialData.categories
             : [],
@@ -62,25 +53,36 @@ export default function ServiceForm({ initialData, onSubmit }) {
         }));
     };
 
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+
     const submit = async (e) => {
         e.preventDefault();
+        setError("");
+        setSubmitting(true);
+        try {
 
-        let image = form.image;
+            let image = form.image;
 
-        if (form.image instanceof File) {
-            image = await toBase64(form.image);
+            if (form.image instanceof File) {
+                image = await readImage(form.image);
+            }
+
+            const categories = form.categories
+                .map((category) => category.trim())
+                .filter(Boolean);
+
+            await onSubmit({
+                ...form,
+                price: Number(form.price),
+                categories,
+                image,
+            });
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setSubmitting(false);
         }
-
-        const categories = form.categories
-            .map((category) => category.trim())
-            .filter(Boolean);
-
-        onSubmit({
-            ...form,
-            price: Number(form.price),
-            categories,
-            image,
-        });
     };
 
     return (
@@ -100,10 +102,12 @@ export default function ServiceForm({ initialData, onSubmit }) {
 
             {/* Form */}
             <form onSubmit={submit} className="d-flex flex-column gap-3">
+                {error && <p role="alert" className="alert alert-danger">{error}</p>}
 
                 {/* Title */}
                 <Input
                     label="Title"
+                    required
                     value={form.title}
                     placeholder="Enter Service Title"
                     onChange={(e) =>
@@ -114,7 +118,10 @@ export default function ServiceForm({ initialData, onSubmit }) {
                 {/* Price */}
                 <Input
                     label="Price"
+                    required
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={form.price}
                     placeholder="Enter Service Price (NGN)"
                     onChange={(e) =>
@@ -203,7 +210,7 @@ export default function ServiceForm({ initialData, onSubmit }) {
                 </div>
 
                 {/* Submit */}
-                <Button>
+                <Button disabled={submitting}>
                     {initialData ? "Update Service" : "Save Service"}
                 </Button>
             </form>
