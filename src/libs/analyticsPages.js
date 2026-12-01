@@ -14,6 +14,7 @@ export const ANALYTICS_PAGES = new Map([
     ["/services", "Services"],
     ["/services/weather-intelligence", "Weather Intelligence"],
     ["/market-place", "Marketplace"],
+    ["/market-trends", "Market Trends"],
     ["/market-place/[slug]", "Marketplace product pages"],
     ["/checkout", "Checkout"],
     ["/community", "Community"],

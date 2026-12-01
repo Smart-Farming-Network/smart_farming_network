@@ -752,6 +752,28 @@ p {
   animation: scroll-left 25s linear infinite;
 }
 
+.ticker-wrapper:hover .ticker {
+  animation-play-state: paused;
+}
+
+.ticker-wrapper:focus {
+  overflow-x: auto;
+}
+
+.ticker-wrapper:focus .ticker {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-wrapper {
+    overflow-x: auto;
+  }
+
+  .ticker {
+    animation: none;
+  }
+}
+
 .ticker-item {
   color: #fff;
   font-weight: 500;

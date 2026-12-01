@@ -1,58 +1,42 @@
-import HeaderClient from "./HeaderClient";
-
+import Link from "next/link";
 import { getServerSession } from "next-auth";
+import HeaderClient from "./HeaderClient";
 import { authOptions } from "@/libs/auth";
-import { getMarketTrends } from "@/libs/marketTrends";
+import { formatMarketPlace, formatMarketPrice, marketTrendLabels } from "@/libs/marketDisplay";
+import { getMarketTrends, MARKET_PREVIEW_SIZE } from "@/libs/marketTrends";
 
 export default async function Header() {
-  const session = await getServerSession(authOptions);
-  const marketTrends = await getMarketTrends().catch((error) => {
-    console.error("Market trends unavailable:", error.message);
-    return [];
-  });
+  const [session, market] = await Promise.all([
+    getServerSession(authOptions),
+    getMarketTrends(1, MARKET_PREVIEW_SIZE).catch((error) => {
+      console.error("Market trends unavailable:", error.message);
+      return null;
+    }),
+  ]);
 
   return (
     <header>
       <nav
-        style={{
-          backgroundColor: "#28a745",
-          overflow: "hidden",
-        }}
-        className="navbar navbar-default validnavs dark py-1"
+        aria-label="Market prices"
+        className="navbar navbar-default validnavs dark bg-success py-1"
       >
-        <div className="ticker-wrapper">
-          <div className="ticker">
-
-            {marketTrends.map((product) => {
-              let trendIcon = "▲";
-              let trendClass = "text-warning";
-
-              if (product.trend === "RISING") {
-                trendIcon = "▲";
-                trendClass = "text-success";
-              } else if (product.trend === "FALLING") {
-                trendIcon = "▼";
-                trendClass = "text-danger";
-              }
-
-              return (
-                <span
-                  className="ticker-item"
-                  key={product.id}
-                >
-                  {product.name}: ₦
-                  {product.price.toLocaleString("en-NG")}
-
-                  {" "}
-
-                  <span className={trendClass}>
-                    {trendIcon} {product.trend}
+        <div className="container-fluid d-flex flex-nowrap align-items-center gap-3">
+          <Link href="/market-trends" className="text-white text-decoration-underline flex-shrink-0">
+            Market trends
+          </Link>
+          {market?.data.length ? (
+            <div className="ticker-wrapper" role="region" aria-label="Latest recorded quotes" tabIndex={0}>
+              <div className="ticker">
+                {market.data.map((quote) => (
+                  <span className="ticker-item" key={quote.id}>
+                    {quote.commodity} ({formatMarketPlace(quote)}) · {formatMarketPrice(quote.price)} per {quote.unit} · {marketTrendLabels[quote.trend]}
                   </span>
-                </span>
-              );
-            })}
-
-          </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <span className="text-white small">{market ? "No quotes published yet." : "Quotes temporarily unavailable."}</span>
+          )}
         </div>
       </nav>
 

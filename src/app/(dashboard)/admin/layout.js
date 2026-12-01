@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }) {
     { label: 'Bulk Email', icon: 'fa fa-envelope', href: '/admin/bulk-email' },
     { label: 'Users', icon: 'fa fa-users', href: '/admin/users' },
     { label: 'Marketplace', icon: 'fa fa-store', href: '/admin/market-place' },
+    { label: 'Market Prices', icon: 'fa fa-chart-bar', href: '/admin/market-prices' },
     { label: 'Projects', icon: 'fa fa-diagram-project', href: '/admin/projects' },
     { label: 'Services', icon: 'fa fa-cogs', href: '/admin/services' },
     { label: 'Training Registrations', icon: 'fa fa-graduation-cap', href: '/admin/knowledge-hub/training-registration' },

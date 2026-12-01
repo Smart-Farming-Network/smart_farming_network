@@ -1,106 +1,86 @@
-'use client';
+import Link from "next/link";
+import { requireRole } from "@/libs/authGuard";
+import { getAdminOverview } from "@/libs/adminOverview";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import 'bootstrap-icons/font/bootstrap-icons.css';
+const number = new Intl.NumberFormat("en-NG");
+const date = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
 
-export default function AdminDashboardPage() {
-  const [weather, setWeather] = useState(null);
+const metrics = [
+    ["users", "Total users", "fa-users", "/admin/users"],
+    ["admins", "Administrator accounts", "fa-user-shield", "/admin/users"],
+    ["investors", "Investor accounts", "fa-briefcase", "/admin/users"],
+    ["farmers", "Farmer accounts", "fa-leaf", "/admin/users"],
+    ["pending", "Pending verification", "fa-user-check", "/admin/users"],
+    ["projects", "Projects", "fa-list", "/admin/projects"],
+    ["training", "Training registrations", "fa-graduation-cap", "/admin/knowledge-hub/training-registration"],
+    ["paidOrders", "Paid marketplace orders", "fa-shopping-cart"],
+];
 
-  useEffect(() => {
-    navigator.geolocation?.getCurrentPosition(async (pos) => {
-      const { latitude, longitude } = pos.coords;
-      const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m`);
-      const data = await res.json();
-      setWeather(`${data?.current?.temperature_2m ?? '--'}°C`);
-    });
-  }, []);
+const actions = [
+    ["Add a user", "/admin/users/create"],
+    ["Review user accounts", "/admin/users"],
+    ["Record market prices", "/admin/market-prices"],
+    ["Send bulk email", "/admin/bulk-email"],
+    ["Open Weather Intelligence", "/services/weather-intelligence"],
+];
 
-  const kpis = [
-    { label: 'Total Users', value: 1240, icon: 'bi-people' },
-    { label: 'Admins', value: 4, icon: 'bi-shield-lock' },
-    { label: 'Farms', value: 86, icon: 'bi-tree' },
-    { label: 'Active Projects', value: 32, icon: 'bi-diagram-3' },
-    { label: 'System Health', value: '99.98%', icon: 'bi-heart-pulse' },
-    { label: 'Weather', value: weather || '--', icon: 'bi-cloud-sun' },
-  ];
+export default async function AdminDashboardPage() {
+    await requireRole(["ADMIN"]);
+    const { counts, activity } = await getAdminOverview();
 
-  const recentActivities = [
-    'Admin assigned FARMER role to John Doe',
-    'New farm registered – GreenField Ltd',
-    'Permission granted: VIEW_ANALYTICS',
-    'System backup completed successfully',
-  ];
-
-  return (
-    <div className="container-fluid py-4">
-      {/* Header */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h1 className="fs-3 fw-bold">Admin Dashboard</h1>
-          <p className="text-muted mb-0">System-wide visibility & control</p>
-        </div>
-      </div>
-
-      {/* KPI Grid */}
-      <div className="row g-3 mb-4">
-        {kpis.map((k, i) => (
-          <div key={i} className="col-6 col-lg-2">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="card h-100 shadow-sm"
-            >
-              <div className="card-body text-center">
-                <i className={`bi ${k.icon} fs-3 mb-2`}></i>
-                <div className="fw-semibold small text-muted">{k.label}</div>
-                <div className="fs-5 fw-bold">{k.value}</div>
-              </div>
-            </motion.div>
-          </div>
-        ))}
-      </div>
-
-      {/* Analytics + Activity */}
-      <div className="row g-4">
-        <div className="col-lg-8">
-          <div className="card shadow-sm h-100">
-            <div className="card-header fw-semibold">Platform Analytics</div>
-            <div className="card-body">
-              <p className="text-muted">See site traffic and registrations, including the Smart Agriculture Training programme.</p>
-              <Link className="btn btn-outline-success btn-sm" href="/admin/analytics">View Analytics</Link>
+    return (
+        <section className="container-fluid px-0">
+            <h1 className="fs-3 fw-bold mb-4">Admin Dashboard</h1>
+            <div className="row g-3 mb-4">
+                {metrics.map(([key, label, icon, href]) => (
+                    <div className="col-6 col-md-4 col-xl-3" key={key}>
+                        <article className="card h-100 shadow-sm">
+                            <div className="card-body">
+                                <i className={`fa ${icon} text-success mb-2`} aria-hidden="true" />
+                                <h2 className="fs-6 mb-1">{href ? <Link className="text-dark" href={href}>{label}</Link> : label}</h2>
+                                <p className="fs-4 fw-bold mb-0">{number.format(counts[key])}</p>
+                            </div>
+                        </article>
+                    </div>
+                ))}
             </div>
-          </div>
-        </div>
-
-        <div className="col-lg-4">
-          <div className="card shadow-sm h-100">
-            <div className="card-header fw-semibold">Recent Activity</div>
-            <ul className="list-group list-group-flush">
-              {recentActivities.map((a, i) => (
-                <li key={i} className="list-group-item small">{a}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* Admin Quick Actions */}
-      <div className="row mt-4">
-        <div className="col-12">
-          <div className="card shadow-sm">
-            <div className="card-header fw-semibold">Quick Admin Actions</div>
-            <div className="card-body d-flex flex-wrap gap-2">
-              <button className="btn btn-outline-primary">Create User</button>
-              <button className="btn btn-outline-secondary">Assign Role</button>
-              <button className="btn btn-outline-success">Grant Permission</button>
-              <button className="btn btn-outline-danger">View Audit Logs</button>
+            <div className="row g-4">
+                <div className="col-xl-7">
+                    <article className="card h-100 shadow-sm">
+                        <div className="card-header"><h2 className="fs-6 fw-bold mb-0">Recent activity</h2></div>
+                        {activity.length ? (
+                            <ul className="list-group list-group-flush">
+                                {activity.map((item) => (
+                                    <li key={item.key} className="list-group-item d-flex align-items-start flex-wrap justify-content-between gap-2">
+                                        <div style={{ overflowWrap: "anywhere" }}>
+                                            <div className="small text-muted">{item.event}</div>
+                                            <Link href={item.href} className="fw-semibold text-success">{item.label}</Link>
+                                        </div>
+                                        <time className="small text-muted" dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : <p className="card-body text-muted mb-0">No recent account, training, or project activity.</p>}
+                    </article>
+                </div>
+                <div className="col-xl-5 d-grid gap-3 align-content-start">
+                    <article className="card shadow-sm">
+                        <div className="card-body">
+                            <h2 className="fs-6 fw-bold">Platform analytics</h2>
+                            <p className="text-muted">Website traffic, APK download requests, and registration activity.</p>
+                            <Link className="btn btn-outline-success btn-sm" href="/admin/analytics">View analytics</Link>
+                        </div>
+                    </article>
+                    <article className="card shadow-sm">
+                        <div className="card-body">
+                            <h2 className="fs-6 fw-bold">Quick actions</h2>
+                            <ul className="list-unstyled mb-0 d-grid gap-2">
+                                {actions.map(([label, href]) => <li key={href}><Link className="text-success" href={href}>{label}</Link></li>)}
+                            </ul>
+                        </div>
+                    </article>
+                </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+        </section>
+    );
 }
