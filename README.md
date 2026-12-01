@@ -13,6 +13,7 @@ Goodlife Smart Farming Network connects farmers, investors, and agricultural bus
 - Account registration, password recovery, profile verification, and role-based dashboards.
 - Admin management for users, permissions, profile verification, products, projects, services, and training registrations.
 - Admin analytics for homepage traffic, unique browsers, completed registrations, and Farmverse APK requests.
+- Admin bulk email with rich-text composition, pasted recipients, preview, and delivery status.
 - Edna, the Gemini-powered agricultural assistant.
 
 The farmer and investor dashboards include sample portfolio, farm, and chart data. The verification wizard stores selected document details. Service receipts are reviewed through the existing WhatsApp workflow.
@@ -33,3 +34,9 @@ Paystack test keys enable payment testing. SMTP, Cloudinary, Gemini, and service
 Admin → Analytics reports in UTC for the last 7, 30, or 90 days. Registration totals come from existing records and count Smart Farmers Movement passes once payment is confirmed. Registration summaries are cached across reporting windows for one minute.
 
 Set `ANALYTICS_REDIS_REST_URL` and `ANALYTICS_REDIS_REST_TOKEN` for an Upstash Redis instance, or use the existing `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair. Site visits and APK requests write only to Redis. Daily traffic expires after 100 days and unique browsers are estimated with HyperLogLog. The all-time APK counter persists from the day collection begins. Google Drive serves the file, so the site measures download requests it sends to Drive. `FARMVERSE_APK_URL` can override the existing destination.
+
+## Bulk email
+
+Apply the bulk email migration with `npx prisma migrate deploy` and configure the existing Zoho SMTP variables. In **Admin → Bulk Email**, enter a subject, paste up to 1,000 addresses, format the message, and review it before sending.
+
+Keep the page open during delivery. Reopen a campaign from **Recent campaigns** to resume pending recipients. Review failed and unconfirmed addresses in the campaign’s delivery report.

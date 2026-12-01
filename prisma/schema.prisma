@@ -62,6 +62,14 @@ enum ModerationStatus {
   HIDDEN
 }
 
+enum BulkEmailDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  UNCONFIRMED
+}
+
 // --- User model ---
 model User {
   id                    String           @id @default(uuid())
@@ -83,6 +91,7 @@ model User {
   communityLikes        CommunityPostLike[]
   communitySaves        CommunityPostSave[]
   communityReports      CommunityReport[]
+  bulkEmailCampaigns    BulkEmailCampaign[]
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @default(now()) @updatedAt
 }
@@ -493,6 +502,30 @@ model CommunityReport {
   @@index([postId])
   @@index([commentId])
   @@index([resolvedAt])
+}
+
+model BulkEmailCampaign {
+  id          String               @id @db.Uuid
+  ownerId     String
+  owner       User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  subject     String               @db.VarChar(200)
+  html        String               @db.Text
+  text        String               @db.Text
+  createdAt   DateTime             @default(now())
+  recipients  BulkEmailRecipient[]
+
+  @@index([ownerId, createdAt])
+}
+
+model BulkEmailRecipient {
+  campaignId String                  @db.Uuid
+  campaign   BulkEmailCampaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  email      String                  @db.VarChar(254)
+  status     BulkEmailDeliveryStatus @default(PENDING)
+  startedAt  DateTime?
+
+  @@id([campaignId, email])
+  @@index([campaignId, status, email])
 }
 
 model TrainingRegistration {
