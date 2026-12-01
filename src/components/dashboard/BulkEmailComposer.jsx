@@ -78,7 +78,7 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
         }
         try {
             const document = readEmailEditor(editor.current);
-            const content = renderEmailContent(document);
+            const content = renderEmailContent(document, subject);
             setReview({
                 id: window.crypto.randomUUID(),
                 subject: subject.trim(),
@@ -105,10 +105,17 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
                 });
             setCampaign(current);
             const path = `${endpoint}/${current.id}`;
+            let issue;
             while (current.counts.pending > 0 && current.counts.sending === 0) {
                 current = await campaignRequest(path, {});
                 setCampaign(current);
+                if (current.deliveryIssue?.paused) {
+                    setError(current.deliveryIssue.message);
+                    return;
+                }
+                issue ??= current.deliveryIssue;
             }
+            if (issue) setError(issue.message);
             if (current.counts.failed || current.counts.unconfirmed) setCampaign(await campaignRequest(path));
         } catch (error) {
             setError(error.message || "Delivery paused. Check the campaign status before resuming.");
@@ -208,7 +215,7 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
                                 <label htmlFor="bulk-email-csv" className="form-label fw-semibold">{csv ? "Replace recipient CSV" : "Import recipient CSV"}</label>
                                 <input ref={csvInput} type="file" id="bulk-email-csv" accept=".csv,text/csv" className="form-control mb-1"
                                     onChange={importCsv} aria-describedby="bulk-email-csv-help" />
-                                <p id="bulk-email-csv-help" className="small text-muted mb-1">Use a CSV with an email column and an optional fullName column. For a personalized greeting, insert <code>{PARTICIPANT_NAME_FIELD}</code> in the message. Missing names display as Participant.</p>
+                                <p id="bulk-email-csv-help" className="small text-muted mb-1">Use a CSV with an email column and an optional fullName column. Write <code>Dear {PARTICIPANT_NAME_FIELD},</code> or use Insert participant name in the editor. Missing names display as Participant.</p>
                                 {importing && <p className="small mb-0" role="status">Reading the recipient CSV…</p>}
                                 {(csv || recipients.trim()) && (
                                     <p className="small mb-0" aria-live="polite">

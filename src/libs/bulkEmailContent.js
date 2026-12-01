@@ -71,7 +71,7 @@ export function emailLink(value) {
     }
 }
 
-export function renderEmailContent(document) {
+export function renderEmailContent(document, subject = "") {
     let renderedNodes = 0;
     let size = 0;
     const invalidContent = () => new Error("Use a shorter message with the formatting tools provided.");
@@ -117,5 +117,9 @@ export function renderEmailContent(document) {
     const { html, text } = render(document, 0);
     const body = text.trim().replace(/\n{3,}/g, "\n\n");
     if (!body) throw new Error("Enter a message before sending.");
+    const malformedField = /{{\s*}\s*[a-z][a-z _-]*}}/i;
+    if (malformedField.test(subject) || malformedField.test(body)) {
+        throw new Error(`Use ${PARTICIPANT_NAME_FIELD} for the name. Remove the extra brace after {{.`);
+    }
     return { html, text: body };
 }

@@ -32,7 +32,7 @@ export async function POST(request) {
 
     let content;
     try {
-        content = renderEmailContent(body.document);
+        content = renderEmailContent(body.document, subject);
     } catch (error) {
         return Response.json({ error: error.message }, { status: 400 });
     }

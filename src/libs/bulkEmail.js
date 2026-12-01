@@ -8,6 +8,58 @@ const CLAIM_TIMEOUT = 120_000;
 const expiresBefore = () => new Date(Date.now() - CLAIM_TIMEOUT);
 
 const campaignFields = { id: true, subject: true, createdAt: true };
+const smtpCommands = new Set(["CONN", "EHLO", "HELO", "STARTTLS", "AUTH", "MAIL FROM", "RCPT TO", "DATA", "API"]);
+
+function summarizeSmtpReply(response) {
+    if (typeof response !== "string") return "";
+    return response.replace(/^\d{3}(?:[- ]+|$)/gm, "")
+        .replace(/https?:\/\/[^\s<>]+/gi, "[link]")
+        .replace(/[^\s<>@]+@[^\s<>@]+/g, "[email address]")
+        .replace(/\s+/g, " ")
+        .replace(/[\p{Cc}\p{Cf}]/gu, "")
+        .trim().slice(0, 320);
+}
+
+function classifyDeliveryError(error) {
+    const smtpCode = Number.isInteger(error.responseCode) && error.responseCode >= 400 && error.responseCode < 600
+        ? error.responseCode : null;
+    const command = typeof error.command === "string" && error.command.startsWith("AUTH ") ? "AUTH" : error.command;
+    const stage = smtpCommands.has(command) ? command : null;
+    const code = typeof error.code === "string" && /^E[A-Z0-9_]{1,30}$/.test(error.code) ? error.code : null;
+    const rejected = smtpCode !== null;
+    const reply = rejected ? summarizeSmtpReply(error.response) : "";
+    const enhancedCode = reply.match(/^[45]\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null;
+    const sendingBlocked = smtpCode === 550 && stage === "DATA" && enhancedCode === "5.4.6"
+        && /unusual sending activity detected/i.test(reply);
+    const senderRejected = code === "EAUTH" || (rejected && stage === "MAIL FROM");
+    const temporary = rejected && smtpCode < 500;
+    const paused = sendingBlocked || senderRejected || temporary;
+    return { smtpCode, enhancedCode, stage, code, paused, sendingBlocked, reply, status: paused ? "PENDING" : rejected ? "FAILED" : "UNCONFIRMED" };
+}
+
+function deliveryIssue(failures) {
+    const failure = failures.find((item) => item?.sendingBlocked) || failures.find((item) => item?.paused) || failures.find(Boolean);
+    if (!failure) return null;
+    const { smtpCode, enhancedCode, stage, code, reply, sendingBlocked } = failure;
+    const batchRejected = stage === "DATA" && failure.status === "FAILED"
+        && failures.every((item) => item?.stage === stage && item.smtpCode === smtpCode && item.status === "FAILED");
+    const paused = failure.paused || batchRejected;
+    console.warn("Bulk email SMTP failure", { smtpCode, enhancedCode, stage, code, paused, affected: failures.filter(Boolean).length });
+
+    let reason = "The mail server rejected some messages. Review the delivery issues.";
+    if (sendingBlocked) {
+        reason = "Zoho blocked outgoing mail for unusual sending activity. Unblock the sender in Zoho Mail before resuming. Rejected recipients are still pending.";
+    } else if (batchRejected) {
+        reason = "The mail server rejected every message in this batch. Review the SMTP reply before resuming.";
+    } else if (failure.paused) {
+        reason = "The mail server rejected a send attempt. Delivery is paused and those recipients are still pending.";
+    } else if (failure.status === "UNCONFIRMED") {
+        reason = "The mail server did not confirm some messages. Review the delivery issues.";
+    }
+    const details = [smtpCode ? `SMTP ${smtpCode}` : code, stage].filter(Boolean).join(" at ");
+    const message = [reason, details && `(${details})`, sendingBlocked ? enhancedCode : reply].filter(Boolean).join(" ");
+    return { paused, message };
+}
 
 export async function getRecentCampaigns(ownerId) {
     return prisma.bulkEmailCampaign.findMany({
@@ -106,24 +158,27 @@ export async function sendEmailBatch(id, ownerId) {
     });
     if (!batch) return null;
 
-    await Promise.all(batch.recipients.map(async (recipient) => {
+    const failures = await Promise.all(batch.recipients.map(async (recipient) => {
         const { email } = recipient;
         let status;
+        let failure;
         try {
             const { subject, html: content, text } = personalizeEmail(batch.campaign, recipient);
             const html = emailLayout({ title: escapeHtml(subject), content });
             const result = await sendMail({ to: { address: email, name: "" }, subject, html, text });
             status = result.accepted?.length ? "SENT" : "FAILED";
         } catch (error) {
-            const explicitlyRejected = error.responseCode >= 400 && error.responseCode < 600;
-            const beforeMessage = ["CONN", "EHLO", "HELO", "STARTTLS", "AUTH", "MAIL FROM", "RCPT TO"].includes(error.command);
-            status = explicitlyRejected || beforeMessage ? "FAILED" : "UNCONFIRMED";
+            failure = classifyDeliveryError(error);
+            status = failure.status;
         }
         await prisma.bulkEmailRecipient.updateMany({
             where: { campaignId: id, email, status: "SENDING" }, data: { status },
         });
+        return failure;
     }));
-    return getEmailCampaign(id, ownerId);
+    const issue = deliveryIssue(failures);
+    const campaign = await getEmailCampaign(id, ownerId, issue?.paused);
+    return campaign && (issue ? { ...campaign, deliveryIssue: issue } : campaign);
 }
 
 export function rejectBulkEmailWrite(request) {
