@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { MAX_EMAIL_RECIPIENTS, MAX_EMAIL_SUBJECT, MAX_RECIPIENT_INPUT, parseEmailRecipients, renderEmailContent } from "@/libs/bulkEmailContent";
+import {
+    MAX_EMAIL_RECIPIENTS, MAX_EMAIL_SUBJECT, MAX_RECIPIENT_INPUT, PARTICIPANT_NAME_FIELD,
+    parseEmailRecipients, personalizeEmail, renderEmailContent,
+} from "@/libs/bulkEmailContent";
 import { emailLayout, escapeHtml } from "@/libs/emailLayout";
 import RichEmailEditor, { readEmailEditor } from "./RichEmailEditor";
 
@@ -24,18 +27,44 @@ async function campaignRequest(path, body) {
 
 export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
     const editor = useRef(null);
+    const csvInput = useRef(null);
     const inFlight = useRef(false);
     const [subject, setSubject] = useState("");
     const [recipients, setRecipients] = useState("");
+    const [csv, setCsv] = useState(null);
+    const [importing, setImporting] = useState(false);
     const [review, setReview] = useState(null);
+    const [previewIndex, setPreviewIndex] = useState(0);
     const [campaign, setCampaign] = useState(initialCampaign);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const parsed = useMemo(() => parseEmailRecipients(recipients), [recipients]);
+    const parsed = useMemo(() => csv?.list ?? parseEmailRecipients(recipients), [csv, recipients]);
+    const previewEmail = review && personalizeEmail(review, review.recipients[previewIndex]);
 
     function changeMessage() {
         setReview(null);
         setError("");
+    }
+
+    async function importCsv(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        changeMessage();
+        setCsv(null);
+        setRecipients("");
+        setImporting(true);
+        try {
+            const { MAX_RECIPIENT_CSV_BYTES, parseEmailCsv } = await import("@/libs/bulkEmailCsv");
+            if (file.size > MAX_RECIPIENT_CSV_BYTES) throw new Error("Choose a CSV file smaller than 5 MB.");
+            const list = parseEmailCsv(await file.text());
+            if (!list.recipients.length && !list.invalid.length) throw new Error("The CSV has no recipient records.");
+            setCsv({ filename: file.name, list });
+        } catch (error) {
+            setError(error.message);
+            csvInput.current.value = "";
+        } finally {
+            setImporting(false);
+        }
     }
 
     function preview(event) {
@@ -54,9 +83,10 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
                 id: window.crypto.randomUUID(),
                 subject: subject.trim(),
                 document,
-                recipients,
-                html: emailLayout({ title: escapeHtml(subject.trim()), content: content.html }),
+                recipients: parsed.recipients,
+                ...content,
             });
+            setPreviewIndex(0);
         } catch (error) {
             setError(error.message);
         }
@@ -151,18 +181,36 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
             ) : (
                 <>
                     <form className="card shadow-sm mb-4" onSubmit={preview}>
-                        <fieldset className="card-body d-grid gap-3" disabled={busy}>
+                        <fieldset className="card-body d-grid gap-3" disabled={busy || importing}>
                             <div>
                                 <label htmlFor="bulk-email-subject" className="form-label fw-semibold">Subject</label>
                                 <input id="bulk-email-subject" className="form-control mb-0" value={subject} autoComplete="off"
                                     onChange={(event) => { setSubject(event.target.value); changeMessage(); }} maxLength={MAX_EMAIL_SUBJECT} required />
                             </div>
                             <div>
-                                <label htmlFor="bulk-email-recipients" className="form-label fw-semibold">Recipients</label>
-                                <textarea id="bulk-email-recipients" className="form-control mb-1" rows={5} value={recipients} maxLength={MAX_RECIPIENT_INPUT}
-                                    onChange={(event) => { setRecipients(event.target.value); changeMessage(); }} aria-describedby="bulk-email-address-help" required />
-                                <p id="bulk-email-address-help" className="small text-muted mb-1">Paste email addresses separated by line breaks, commas, or semicolons. Each recipient receives a separate email.</p>
-                                {recipients.trim() && (
+                                {csv ? (
+                                    <div className="border rounded p-2 mb-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <span style={{ overflowWrap: "anywhere" }}>{csv.filename}</span>
+                                        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => {
+                                            csvInput.current.value = "";
+                                            setCsv(null);
+                                            changeMessage();
+                                        }}>Use pasted addresses</button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <label htmlFor="bulk-email-recipients" className="form-label fw-semibold">Recipients</label>
+                                        <textarea id="bulk-email-recipients" className="form-control mb-1" rows={5} value={recipients} maxLength={MAX_RECIPIENT_INPUT}
+                                            onChange={(event) => { setRecipients(event.target.value); changeMessage(); }} aria-describedby="bulk-email-address-help" />
+                                        <p id="bulk-email-address-help" className="small text-muted mb-2">Paste email addresses separated by line breaks, commas, or semicolons. Each recipient receives a separate email.</p>
+                                    </>
+                                )}
+                                <label htmlFor="bulk-email-csv" className="form-label fw-semibold">{csv ? "Replace recipient CSV" : "Import recipient CSV"}</label>
+                                <input ref={csvInput} type="file" id="bulk-email-csv" accept=".csv,text/csv" className="form-control mb-1"
+                                    onChange={importCsv} aria-describedby="bulk-email-csv-help" />
+                                <p id="bulk-email-csv-help" className="small text-muted mb-1">Use a CSV with an email column and an optional fullName column. For a personalized greeting, insert <code>{PARTICIPANT_NAME_FIELD}</code> in the message. Missing names display as Participant.</p>
+                                {importing && <p className="small mb-0" role="status">Reading the recipient CSV…</p>}
+                                {(csv || recipients.trim()) && (
                                     <p className="small mb-0" aria-live="polite">
                                         {parsed.recipients.length} unique {parsed.recipients.length === 1 ? "recipient" : "recipients"}
                                         {parsed.duplicates > 0 && `, ${parsed.duplicates} duplicate(s) removed`}
@@ -179,8 +227,16 @@ export default function BulkEmailComposer({ initialCampaign, smtpConfigured }) {
                         <section className="card shadow-sm mb-4" aria-labelledby="bulk-email-preview">
                             <div className="card-body">
                                 <h2 id="bulk-email-preview" className="fs-5 fw-bold">Email preview</h2>
-                                <p className="mb-2">{review.subject}</p>
-                                <iframe title="Formatted email preview" sandbox="" srcDoc={review.html} className="w-100 border rounded mb-3" style={{ minHeight: 350 }} />
+                                <label htmlFor="bulk-email-preview-recipient" className="form-label fw-semibold">Preview for recipient</label>
+                                <select id="bulk-email-preview-recipient" className="form-select mb-3" value={previewIndex} onChange={(event) => setPreviewIndex(Number(event.target.value))}>
+                                    {review.recipients.map(({ email, name }, index) => (
+                                        <option key={email} value={index}>{name ? `${name} (${email})` : email}</option>
+                                    ))}
+                                </select>
+                                <p className="mb-2">{previewEmail.subject}</p>
+                                <iframe title="Formatted email preview" sandbox=""
+                                    srcDoc={emailLayout({ title: escapeHtml(previewEmail.subject), content: previewEmail.html })}
+                                    className="w-100 border rounded mb-3" style={{ minHeight: 350 }} />
                                 <button className="btn btn-success" type="button" disabled={busy || !smtpConfigured} onClick={() => deliver()}>
                                     {busy ? "Preparing email…" : `Send to ${parsed.recipients.length} ${parsed.recipients.length === 1 ? "recipient" : "recipients"}`}
                                 </button>

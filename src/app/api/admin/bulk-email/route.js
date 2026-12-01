@@ -2,7 +2,7 @@ import { requireApiRole } from "@/libs/authGuard";
 import { bulkEmailError, createEmailCampaign, isBulkEmailConfigured, rejectBulkEmailWrite } from "@/libs/bulkEmail";
 import {
     CAMPAIGN_ID, MAX_EMAIL_RECIPIENTS, MAX_EMAIL_SUBJECT, MAX_RECIPIENT_INPUT,
-    parseEmailRecipients, renderEmailContent,
+    parseEmailRecipients, parseRecipientRows, renderEmailContent,
 } from "@/libs/bulkEmailContent";
 
 export async function POST(request) {
@@ -19,10 +19,13 @@ export async function POST(request) {
     if (!subject || subject.length > MAX_EMAIL_SUBJECT || /[\r\n\0]/.test(subject)) {
         return Response.json({ error: `Enter a subject of up to ${MAX_EMAIL_SUBJECT} characters.` }, { status: 400 });
     }
-    if (typeof body?.recipients !== "string" || body.recipients.length > MAX_RECIPIENT_INPUT) {
+    const list = body.recipients;
+    const addressList = typeof list === "string" && list.length <= MAX_RECIPIENT_INPUT;
+    const namedList = Array.isArray(list) && list.length <= MAX_EMAIL_RECIPIENTS;
+    if (!addressList && !namedList) {
         return Response.json({ error: "The recipient list is too large or invalid." }, { status: 400 });
     }
-    const { recipients, invalid } = parseEmailRecipients(body.recipients);
+    const { recipients, invalid } = addressList ? parseEmailRecipients(list) : parseRecipientRows(list);
     if (!recipients.length || invalid.length || recipients.length > MAX_EMAIL_RECIPIENTS) {
         return Response.json({ error: `Enter between 1 and ${MAX_EMAIL_RECIPIENTS} valid email addresses.` }, { status: 400 });
     }

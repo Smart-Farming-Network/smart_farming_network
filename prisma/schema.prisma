@@ -521,6 +521,7 @@ model BulkEmailRecipient {
   campaignId String                  @db.Uuid
   campaign   BulkEmailCampaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   email      String                  @db.VarChar(254)
+  name       String?                 @db.VarChar(200)
   status     BulkEmailDeliveryStatus @default(PENDING)
   startedAt  DateTime?
 

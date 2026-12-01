@@ -5,24 +5,60 @@ export const MAX_EMAIL_SUBJECT = 200;
 export const MAX_EMAIL_CONTENT = 32_000;
 export const MAX_RECIPIENT_INPUT = MAX_EMAIL_RECIPIENTS * 255;
 export const CAMPAIGN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const PARTICIPANT_NAME_FIELD = "{{participant_name}}";
 
+const MAX_RECIPIENT_NAME = 200;
+const mergeFields = /{{\s*([a-z _-]+?)\s*}}/gi;
+const htmlWithMergeFields = new RegExp(`<[^>]+>|${mergeFields.source}`, "gi");
 const mailbox = /^[a-z0-9.!#$%&'*+/=?^_{}|~-]{1,64}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
 const blocks = new Set(["div", "p", "h2", "h3", "blockquote", "ul", "ol", "li"]);
 export const EMAIL_FORMATS = new Set([...blocks, "br", "b", "strong", "i", "em", "u", "s", "strike", "a"]);
 
 export function parseEmailRecipients(input) {
-    const recipients = new Set();
+    return parseRecipientRows(input.split(/[\s,;]+/).filter(Boolean).map((email) => ({ email })));
+}
+
+export function parseRecipientRows(rows) {
+    const recipients = new Map();
     const invalid = new Set();
     let duplicates = 0;
 
-    for (const value of input.split(/[\s,;]+/).filter(Boolean)) {
-        const email = value.toLowerCase();
-        if (email.length > 254 || !mailbox.test(email)) invalid.add(value);
-        else if (recipients.has(email)) duplicates++;
-        else recipients.add(email);
+    for (const [index, row] of rows.entries()) {
+        const rawEmail = typeof row?.email === "string" ? row.email.trim() : "";
+        const email = rawEmail.toLowerCase();
+        const rawName = row?.name ?? "";
+        const name = typeof rawName === "string" ? rawName.replace(/[\u0000-\u0020\u007f\s]+/g, " ").trim() : "";
+        if (email.length > 254 || !mailbox.test(email) || typeof rawName !== "string" || name.length > MAX_RECIPIENT_NAME) {
+            const label = typeof row?.label === "string" ? row.label : rawEmail;
+            invalid.add(label || `Recipient ${index + 1}`);
+            continue;
+        }
+        const existing = recipients.get(email);
+        if (existing) {
+            duplicates++;
+            if (!existing.name && name) existing.name = name;
+        } else {
+            recipients.set(email, { email, name: name || null });
+        }
     }
 
-    return { recipients: [...recipients], invalid: [...invalid], duplicates };
+    return { recipients: [...recipients.values()], invalid: [...invalid], duplicates };
+}
+
+export function personalizeEmail({ subject, html, text }, recipient) {
+    function replace(match, field, escape = (value) => value) {
+        if (!field) return match;
+        const key = field.toLowerCase().replace(/[ _-]/g, "");
+        if (["participantname", "perticipantname", "fullname", "name"].includes(key)) return escape(recipient.name || "Participant");
+        if (key === "email") return escape(recipient.email);
+        return match;
+    }
+
+    return {
+        subject: subject.replace(mergeFields, (match, field) => replace(match, field)),
+        text: text.replace(mergeFields, (match, field) => replace(match, field)),
+        html: html.replace(htmlWithMergeFields, (match, field) => replace(match, field, escapeHtml)),
+    };
 }
 
 export function emailLink(value) {

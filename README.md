@@ -39,4 +39,6 @@ Set `ANALYTICS_REDIS_REST_URL` and `ANALYTICS_REDIS_REST_TOKEN` for an Upstash R
 
 Apply the bulk email migration with `npx prisma migrate deploy` and configure the existing Zoho SMTP variables. In **Admin → Bulk Email**, enter a subject, paste up to 1,000 addresses, format the message, and review it before sending.
 
+For mail merge, import a CSV with an `email` column and an optional `fullName` column, such as a Training Registrations export. The composer also accepts `Name` or separate `First Name` and `Last Name` columns. Insert `{{participant_name}}` in your subject or greeting. Use the recipient selector in the preview to check the merged message. Missing names display as “Participant.” The import reads email addresses and names from the CSV.
+
 Keep the page open during delivery. Reopen a campaign from **Recent campaigns** to resume pending recipients. Review failed and unconfirmed addresses in the campaign’s delivery report.

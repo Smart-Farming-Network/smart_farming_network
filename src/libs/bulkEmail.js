@@ -1,6 +1,7 @@
 import { prisma } from "@/libs/prisma";
 import { sendMail } from "@/libs/mail";
 import { emailLayout, escapeHtml } from "@/libs/emailLayout";
+import { personalizeEmail } from "@/libs/bulkEmailContent";
 
 const BATCH_SIZE = 5;
 const CLAIM_TIMEOUT = 120_000;
@@ -54,7 +55,7 @@ export async function createEmailCampaign({ id, ownerId, subject, html, text, re
         await prisma.bulkEmailCampaign.create({
             data: {
                 id, ownerId, subject, html, text,
-                recipients: { createMany: { data: recipients.map((email) => ({ email })) } },
+                recipients: { createMany: { data: recipients } },
             },
             select: { id: true },
         });
@@ -99,17 +100,18 @@ export async function sendEmailBatch(id, ownerId) {
             SET "status" = 'SENDING', "startedAt" = ${now}
             FROM pending
             WHERE recipient."campaignId" = ${id}::uuid AND recipient."email" = pending."email"
-            RETURNING recipient."email"
+            RETURNING recipient."email", recipient."name"
         `;
         return { campaign, recipients };
     });
     if (!batch) return null;
 
-    const { subject, html: content, text } = batch.campaign;
-    const html = emailLayout({ title: escapeHtml(subject), content });
-    await Promise.all(batch.recipients.map(async ({ email }) => {
+    await Promise.all(batch.recipients.map(async (recipient) => {
+        const { email } = recipient;
         let status;
         try {
+            const { subject, html: content, text } = personalizeEmail(batch.campaign, recipient);
+            const html = emailLayout({ title: escapeHtml(subject), content });
             const result = await sendMail({ to: { address: email, name: "" }, subject, html, text });
             status = result.accepted?.length ? "SENT" : "FAILED";
         } catch (error) {
@@ -132,15 +134,15 @@ export function rejectBulkEmailWrite(request) {
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
         return Response.json({ error: "Expected a JSON request." }, { status: 415 });
     }
-    if (Number(request.headers.get("content-length")) > 512_000) {
+    if (Number(request.headers.get("content-length")) > 2_000_000) {
         return Response.json({ error: "The message or recipient list is too large." }, { status: 413 });
     }
     return null;
 }
 
 export function bulkEmailError(error) {
-    if (error.code === "P2021" || (error.code === "P2010" && error.meta?.code === "42P01")) {
-        return Response.json({ error: "Apply the bulk email database migration to enable this feature." }, { status: 503 });
+    if (["P2021", "P2022"].includes(error.code) || (error.code === "P2010" && ["42P01", "42703"].includes(error.meta?.code))) {
+        return Response.json({ error: "Apply the pending bulk email database migrations before sending." }, { status: 503 });
     }
     console.error("Bulk email operation failed:", error.code || error.name);
     return Response.json({ error: "The email operation could not be completed. Check the campaign before trying again." }, { status: 500 });

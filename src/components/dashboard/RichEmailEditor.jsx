@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { EMAIL_FORMATS, emailLink } from "@/libs/bulkEmailContent";
+import { EMAIL_FORMATS, PARTICIPANT_NAME_FIELD, emailLink } from "@/libs/bulkEmailContent";
 import { escapeHtml } from "@/libs/emailLayout";
 
 const tools = [
@@ -88,6 +88,14 @@ export default function RichEmailEditor({ editorRef, onChange }) {
                         {text}
                     </button>
                 ))}
+                <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => apply("insertText", PARTICIPANT_NAME_FIELD)}
+                >
+                    Insert participant name
+                </button>
                 <button
                     type="button"
                     className="btn btn-sm btn-outline-secondary"
