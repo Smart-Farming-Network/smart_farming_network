@@ -474,7 +474,7 @@ export default function Home() {
                 We&apos;re just getting started. Every farmer who joins FarmVerse adds to a growing, verified network across Nigeria — and we&apos;ll be tracking and sharing our impact publicly as we scale.
               </p>
               
-              <Link href="/farmverse" className="btn btn-theme btn-lg me-2 mb-2">
+              <Link href="/smart-farmers-movement" className="btn btn-theme btn-lg me-2 mb-2">
                 Join the Movement →
               </Link>
               <FarmverseApkLink source="home" className="btn btn-outline-success btn-lg mb-2">
@@ -729,7 +729,7 @@ export default function Home() {
                     <div className="product-list-item">
                       <Link href="/market-place">
                         <Image width={50} height={50} src="/assets/img/icon/9.png" alt="Produce" />
-                        <h5>Produce</h5>
+                        <h5>Produce</h5>a
                       </Link>
                     </div>
 

@@ -3,7 +3,7 @@ export const movementTagline = "Empowering Farmers. Advancing Agriculture. Build
 export const movementAttribution = "An initiative of GoodLife Smart Farming Network Ltd (GSFN)";
 export const movementEmail = "operations@smartfarmingnetwork.com";
 
-export const carouselPhoto = "/assets/img/bnarnda/1000603588.jpg.jpeg";
+export const carouselPhoto = "/assets/img/bnarnda/1000603517.jpg.jpeg";
 export const groupPhoto = "/assets/img/bnarnda/1000603517.jpg.jpeg";
 export const engagementVideo = "/assets/img/bnarnda/10%2C000_20261024_061634_0001.mp4";
 
