@@ -21,6 +21,7 @@ export const ANALYTICS_PAGES = new Map([
     ["/knowledge-hub", "Knowledge Hub"],
     ["/knowledge-hub/[slug]", "Knowledge Hub articles"],
     ["/project-farm-100", "Project Farm 100"],
+    ["/smart-farmers-movement", "Smart Farmers Movement"],
     ["/content-details", "Content details"],
     ["/privacy-policy", "Privacy Policy"],
     ["/terms-conditions", "Terms & Conditions"],

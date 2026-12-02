@@ -4,6 +4,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import FarmverseApkLink from "@/components/FarmverseApkLink";
+import { carouselPhoto, movementTagline } from "./smart-farmers-movement/content";
 
 const galleryEvents = [
   {
@@ -204,6 +205,66 @@ export default function Home() {
             </div>
 
             <div className="swiper-slide banner-style-one">
+              <div className="banner-thumb bg-cover shadow dark-hard">
+                <Image
+                  src={carouselPhoto}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  style={{ objectFit: "cover", objectPosition: "50% 42%", zIndex: -2 }}
+                />
+              </div>
+              <div className="container">
+                <div className="row align-center justify-content-between">
+                  <div className="col-xl-11">
+                    <div className="content">
+                      <div className="info">
+                        <h2>Smart Farmers Movement</h2>
+                        <p>{movementTagline}</p>
+                        <div className="button">
+                          <Link className="btn btn-theme btn-md radius animation" href="/smart-farmers-movement">Explore the Movement</Link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="swiper-slide banner-style-one">
+              <div className="banner-thumb bg-cover shadow dark" style={{ background: 'url(/assets/img/farm-project.jpeg)' }}></div>
+              <div className="shape">
+                <Image fill src="/assets/img/shape/2.png" alt="Image Not Found" />
+              </div>
+              <div className="container">
+                <div className="row align-center justify-content-between">
+                  <div className="col-xl-11">
+                    <div className="content">
+                      <div className="badge">
+                        <div className="curve-text">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" version="1.1">
+                            <path id="projectFarm100TextPath" d="M 0,75 a 75,75 0 1,1 0,1 z"></path>
+                            <text><textPath href="#projectFarm100TextPath">Project Farm 100</textPath></text>
+                          </svg>
+                          <Link href="https://youtube.com/@goodlifesmartfarmer?" className="popup-youtube"><i className="fas fa-arrow-right"></i></Link>
+                        </div>
+                      </div>
+                      <div className="info">
+                        <h2>Project Farm 100</h2>
+                        <p>
+                          Building Africa&apos;s Smart Agricultural Infrastructure.
+                        </p>
+                        <div className="button">
+                          <Link className="btn btn-theme btn-md radius animation" href="/project-farm-100">About the Project →</Link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="swiper-slide banner-style-one">
               <div className="banner-thumb bg-cover shadow dark" style={{ background: 'url(/assets/img/3.jpeg)' }}></div>
               <div className="shape">
                 <Image fill src="/assets/img/shape/2.png" alt="Image Not Found" />
@@ -228,39 +289,6 @@ export default function Home() {
                         </p>
                         <div className="button">
                           <Link className="btn btn-theme btn-md radius animation" href="/about">Discover More →</Link>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="swiper-slide banner-style-one">
-              <div className="banner-thumb bg-cover shadow dark" style={{ background: 'url(/assets/img/farm-project.jpeg)' }}></div>
-              <div className="shape">
-                <Image fill src="/assets/img/shape/2.png" alt="Image Not Found" />
-              </div>
-              <div className="container">
-                <div className="row align-center justify-content-between">
-                  <div className="col-xl-11">
-                    <div className="content">
-                      <div className="badge">
-                        <div className="curve-text">
-                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" version="1.1">
-                            <path id="textPath2" d="M 0,75 a 75,75 0 1,1 0,1 z"></path>
-                            <text><textPath href="#textPath">Project Farm 100</textPath></text>
-                          </svg>
-                          <Link href="https://youtube.com/@goodlifesmartfarmer?" className="popup-youtube"><i className="fas fa-arrow-right"></i></Link>
-                        </div>
-                      </div>
-                      <div className="info">
-                        <h2>Project Farm 100</h2>
-                        <p>
-                          Building Africa&apos;s Smart Agricultural Infrastructure.
-                        </p>
-                        <div className="button">
-                          <Link className="btn btn-theme btn-md radius animation" href="/project-farm-100">About the Project →</Link>
                         </div>
                       </div>
                     </div>

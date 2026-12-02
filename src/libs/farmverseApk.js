@@ -3,6 +3,7 @@ const DEFAULT_APK_URL = "https://drive.google.com/file/d/11w4iFshz6ipmmK9tqvH7bn
 export const APK_DOWNLOAD_SOURCES = {
     home: "Homepage",
     farmverse: "Farmverse page",
+    sfm: "Smart Farmers Movement page",
     footer: "Site footer",
     direct: "Direct link",
 };
