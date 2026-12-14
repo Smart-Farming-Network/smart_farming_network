@@ -19,8 +19,11 @@ function rowsHtml(rows) {
 }
 
 export async function submitSfmInterest(form) {
-    // Honeypot: real visitors never see or fill this field.
-    if (text(form, "website_confirm", 200)) return { ok: true };
+    // Spam trap: hidden from people, so only bots fill it. Logged so dropped submissions stay visible.
+    if (text(form, "sfm_hp_x7", 200)) {
+        console.warn("SFM interest submission dropped by spam trap");
+        return { ok: true };
+    }
 
     const category = text(form, "category", 20);
     const values = {

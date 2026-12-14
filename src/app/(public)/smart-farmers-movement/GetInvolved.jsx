@@ -103,7 +103,10 @@ export default function GetInvolved() {
                     </div>
                 ) : (
                     <form className={styles.dialogBody} onSubmit={handleSubmit} noValidate>
-                        <input type="text" name="website_confirm" tabIndex={-1} autoComplete="off" className={styles.honeypot} aria-hidden="true" />
+                        {/* Spam trap. The name must not look like a real field, or browser autofill fills it and real submissions are dropped. */}
+                        <div className={styles.honeypot} aria-hidden="true">
+                            <input type="text" name="sfm_hp_x7" tabIndex={-1} autoComplete="off" defaultValue="" />
+                        </div>
 
                         <fieldset className={styles.formSection}>
                             <legend>How would you like to engage with SFM?</legend>
