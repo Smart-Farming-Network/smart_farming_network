@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import FarmverseApkLink from "@/components/FarmverseApkLink";
+import GetInvolved from "./GetInvolved";
 import {
     activities, engagementVideo, groupPhoto, implementation, movementAttribution,
     movementEmail, movementTagline, movementTitle, objectives, partnershipAreas,
-    trainingAreas, waysToJoin, workshopPhotos,
+    trainingAreas, workshopPhotos,
 } from "./content";
 import styles from "./movement.module.css";
 
@@ -216,15 +217,7 @@ export default function SmartFarmersMovementPage() {
 
             <MovementSection id="get-involved" title="Become Part of the Movement" muted>
                 <p className={styles.prose}>The Smart Farmers Movement is open to individuals and organisations who share our commitment to agricultural innovation, farmer development and sustainable economic growth.</p>
-                <div className={styles.twoColumns}>
-                    {waysToJoin.map(({ title, paragraphs, action, subject }) => (
-                        <article key={title} className={`${styles.card} ${styles.joinCard}`}>
-                            <h3>{title}</h3>
-                            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                            <a href={`mailto:${movementEmail}?subject=${encodeURIComponent(subject)}`} className={styles.button}>{action}</a>
-                        </article>
-                    ))}
-                </div>
+                <GetInvolved />
             </MovementSection>
 
             <section className={styles.closing} aria-labelledby="join-us-heading">

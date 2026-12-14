@@ -529,6 +529,30 @@ model BulkEmailRecipient {
   @@index([campaignId, status, email])
 }
 
+model SFMInterest {
+  id               String   @id @default(uuid()) @db.Uuid
+  category         String   @db.VarChar(20)
+  fullName         String   @db.VarChar(150)
+  organisation     String?  @db.VarChar(200)
+  email            String   @db.VarChar(254)
+  phone            String   @db.VarChar(50)
+  country          String   @db.VarChar(100)
+  location         String   @db.VarChar(150)
+  occupation       String   @db.VarChar(300)
+  volunteerAreas   String[]
+  representRegion  String?  @db.VarChar(200)
+  network          String?  @db.Text
+  partnerInterests String[]
+  motivation       String   @db.Text
+  contribution     String?  @db.Text
+  profileLink      String?  @db.VarChar(300)
+  adminNotified    Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([category, createdAt])
+  @@index([email])
+}
+
 model TrainingRegistration {
   id                    String   @id @default(cuid())
 

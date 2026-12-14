@@ -90,7 +90,7 @@ export const waysToJoin = [
             "Join our growing community to access learning opportunities, agricultural information, networking, training programmes and relevant development initiatives.",
         ],
         action: "Join the Movement",
-        subject: "SFM membership enquiry",
+        category: "member",
     },
     {
         title: "Become an SFM Ambassador",
@@ -99,7 +99,7 @@ export const waysToJoin = [
             "As an ambassador, you will support farmer mobilisation, community engagement, programme awareness and the expansion of SFM activities.",
         ],
         action: "Apply as an Ambassador",
-        subject: "SFM ambassador application",
+        category: "ambassador",
     },
     {
         title: "Volunteer with SFM",
@@ -108,7 +108,7 @@ export const waysToJoin = [
             "We welcome volunteers in agriculture, technology, research, communications, administration, community development, media, training and programme coordination.",
         ],
         action: "Become a Volunteer",
-        subject: "SFM volunteer enquiry",
+        category: "volunteer",
     },
     {
         title: "Partner with SFM",
@@ -117,6 +117,32 @@ export const waysToJoin = [
             "Whether through technical expertise, institutional support, funding, training facilities, equipment, agricultural inputs or market linkages, your organisation can play a valuable role in advancing the movement.",
         ],
         action: "Explore Partnership Opportunities",
-        subject: "SFM partnership enquiry",
+        category: "partner",
     },
+];
+
+export const interestCategories = {
+    member: "SFM Member",
+    volunteer: "Volunteer",
+    ambassador: "SFM Ambassador",
+    investor: "Investor",
+    partner: "Institutional / Strategic Partner",
+};
+
+export const volunteerAreas = [
+    "Community mobilisation",
+    "Media and communications",
+    "Training and programme support",
+    "Research and documentation",
+    "Administration and operations",
+    "Technical / digital support",
+];
+
+export const partnerInterests = [
+    "Funding",
+    "Technical support",
+    "Institutional collaboration",
+    "Sponsorship",
+    "Resource support",
+    "Other",
 ];

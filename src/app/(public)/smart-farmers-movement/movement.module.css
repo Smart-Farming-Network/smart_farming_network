@@ -422,3 +422,191 @@
         transition: none;
     }
 }
+
+/* The site's global "* { margin: 0 }" removes the native dialog's centring. */
+.dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(760px, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: 0.75rem;
+    color: var(--movement-ink);
+    box-shadow: 0 1.5rem 3rem rgba(16, 58, 42, 0.25);
+}
+
+.dialog::backdrop {
+    background: rgba(16, 58, 42, 0.55);
+}
+
+.dialogHeader {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--movement-line);
+    background: #fff;
+}
+
+.dialogHeader h2 {
+    margin: 0;
+    color: var(--movement-forest);
+    font-size: 1.35rem;
+}
+
+.dialogBody {
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.formSection {
+    margin-bottom: 1.5rem;
+}
+
+.formSection > legend {
+    margin-bottom: 0.75rem;
+    color: var(--movement-forest);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.formWide {
+    grid-column: 1 / -1;
+}
+
+.categoryOptions,
+.choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+}
+
+.choices > legend {
+    grid-column: 1 / -1;
+}
+
+.optional {
+    color: #6c757d;
+    font-weight: 400;
+}
+
+.consent {
+    margin-bottom: 1.25rem;
+}
+
+/* Checkboxes and radios are drawn here because the global "input { min-height: 50px }"
+   rule stretches the browser and Bootstrap versions out of shape. */
+.check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.check input {
+    flex: 0 0 auto;
+    appearance: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    min-height: 0;
+    margin: 0.1rem 0 0;
+    padding: 0;
+    border: 2px solid #8aa595;
+    border-radius: 0.3rem;
+    background: #fff center / 0.75rem no-repeat;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.check input[type="radio"] {
+    border-radius: 50%;
+}
+
+.check input:checked {
+    border-color: var(--movement-moss);
+    background-color: var(--movement-moss);
+}
+
+.check input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M3.5 8.5l3 3 6-7'/%3e%3c/svg%3e");
+}
+
+.check input[type="radio"]:checked {
+    background-color: #fff;
+    box-shadow: inset 0 0 0 0.2rem #fff, inset 0 0 0 0.6rem var(--movement-moss);
+}
+
+.categoryOption {
+    align-items: center;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--movement-line);
+    border-radius: 0.5rem;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.categoryOption input {
+    margin-top: 0;
+}
+
+.categoryOption:has(input:checked) {
+    border-color: var(--movement-moss);
+    background: var(--movement-wash);
+    font-weight: 600;
+}
+
+.honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.dialogActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.dialogActions .button {
+    align-self: auto;
+}
+
+.secondaryAction {
+    padding: 0.7rem 1.05rem;
+    border: 1px solid var(--movement-line);
+    border-radius: 0.45rem;
+    background: #fff;
+    color: var(--movement-forest);
+    font-weight: 700;
+}
+
+.dialog button:focus-visible,
+.dialog input:focus-visible,
+.dialog .check input:focus-visible,
+.dialog textarea:focus-visible {
+    outline: 3px solid var(--movement-gold);
+    outline-offset: 2px;
+}
+
+@media (max-width: 575px) {
+    .formGrid,
+    .categoryOptions,
+    .choices {
+        grid-template-columns: 1fr;
+    }
+}
