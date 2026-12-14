@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }) {
     { label: 'Projects', icon: 'fa fa-diagram-project', href: '/admin/projects' },
     { label: 'Services', icon: 'fa fa-cogs', href: '/admin/services' },
     { label: 'Training Registrations', icon: 'fa fa-graduation-cap', href: '/admin/knowledge-hub/training-registration' },
+    { label: 'SFM Submissions', icon: 'fa fa-handshake', href: '/admin/sfm-interests' },
   ];
 
   return (
